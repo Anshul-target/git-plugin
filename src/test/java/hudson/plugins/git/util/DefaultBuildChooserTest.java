@@ -1,20 +1,18 @@
 package hudson.plugins.git.util;
 
-import hudson.plugins.git.AbstractGitRepository;
-import hudson.plugins.git.Branch;
-import java.util.Collection;
-import java.util.HashSet;
-
-import hudson.plugins.git.GitSCM;
-import hudson.plugins.git.Revision;
-import org.junit.jupiter.api.Test;
-
-import org.eclipse.jgit.lib.ObjectId;
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.plugins.git.AbstractGitRepository;
+import hudson.plugins.git.Branch;
+import hudson.plugins.git.GitSCM;
+import hudson.plugins.git.Revision;
+import java.util.Collection;
+import java.util.HashSet;
+import org.eclipse.jgit.lib.ObjectId;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
 
 /**
@@ -32,12 +30,14 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
 
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
-        Collection<Revision> candidateRevisions = buildChooser.getCandidateRevisions(false, shaHashCommit1, testGitClient, null, null, null);
+        Collection<Revision> candidateRevisions =
+                buildChooser.getCandidateRevisions(false, shaHashCommit1, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(1));
         assertThat(candidateRevisions.iterator().next().getSha1String(), is(shaHashCommit1));
 
-        candidateRevisions = buildChooser.getCandidateRevisions(false, "aaa" + shaHashCommit1.substring(3), testGitClient, null, null, null);
+        candidateRevisions = buildChooser.getCandidateRevisions(
+                false, "aaa" + shaHashCommit1.substring(3), testGitClient, null, null, null);
         assertThat(candidateRevisions, is(empty()));
     }
 
@@ -65,11 +65,12 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
         Collection<Revision> candidateRevisions =
-            buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(2));
         Revision firstCandidateRevision = candidateRevisions.iterator().next();
-        Branch firstCandidateBranch = firstCandidateRevision.getBranches().iterator().next();
+        Branch firstCandidateBranch =
+                firstCandidateRevision.getBranches().iterator().next();
         assertThat(firstCandidateBranch.getName(), is(remoteRef));
     }
 
@@ -84,11 +85,12 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
         Collection<Revision> candidateRevisions =
-            buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(2));
         Revision firstCandidateRevision = candidateRevisions.iterator().next();
-        Branch firstCandidateBranch = firstCandidateRevision.getBranches().iterator().next();
+        Branch firstCandidateBranch =
+                firstCandidateRevision.getBranches().iterator().next();
         assertThat(firstCandidateBranch.getName(), is(remoteRef));
     }
 
@@ -104,7 +106,7 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
         Collection<Revision> candidateRevisions =
-            buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(1));
     }
@@ -120,8 +122,8 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         createRefsWithPredefinedOrderInHashSet(localRef, remoteRef);
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
-        Collection<Revision> candidateRevisions
-                = buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+        Collection<Revision> candidateRevisions =
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(1));
     }
@@ -138,7 +140,7 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
         Collection<Revision> candidateRevisions =
-            buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(1));
     }
@@ -155,7 +157,7 @@ class DefaultBuildChooserTest extends AbstractGitRepository {
         DefaultBuildChooser buildChooser = (DefaultBuildChooser) new GitSCM("foo").getBuildChooser();
 
         Collection<Revision> candidateRevisions =
-            buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
+                buildChooser.getCandidateRevisions(false, branchName, testGitClient, null, null, null);
 
         assertThat(candidateRevisions, hasSize(1));
     }

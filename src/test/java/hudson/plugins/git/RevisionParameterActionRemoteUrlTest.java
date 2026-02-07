@@ -1,18 +1,16 @@
 package hudson.plugins.git;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-import org.eclipse.jgit.transport.RemoteConfig;
-
-import org.junit.jupiter.api.Test;
-import org.eclipse.jgit.transport.URIish;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import org.eclipse.jgit.transport.RemoteConfig;
+import org.eclipse.jgit.transport.URIish;
+import org.junit.jupiter.api.Test;
 
 class RevisionParameterActionRemoteUrlTest {
 
@@ -48,7 +46,8 @@ class RevisionParameterActionRemoteUrlTest {
 
         URIish remoteURL1 = new URIish("https://github.com/jenkinsci/multiple-scms-plugin.git");
         URIish remoteURL2 = new URIish("https://github.com/jenkinsci/git-plugin.git");
-        assertTrue(target.canOriginateFrom(remotes(remoteURL1, remoteURL2)), "should return true when any remote matches");
+        assertTrue(
+                target.canOriginateFrom(remotes(remoteURL1, remoteURL2)), "should return true when any remote matches");
     }
 
     private List<RemoteConfig> remotes(URIish... remoteURLs) {

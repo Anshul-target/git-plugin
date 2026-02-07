@@ -23,9 +23,9 @@
  */
 package jenkins.plugins.git.traits;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.Test;
 
 class DiscoverOtherRefsTraitTest {
 
@@ -46,5 +46,4 @@ class DiscoverOtherRefsTraitTest {
         t = new DiscoverOtherRefsTrait("refs/bobby/all");
         assertEquals("other-ref", t.getNameMapping());
     }
-
 }

@@ -4,18 +4,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.io.PrintStream;
-
 import hudson.EnvVars;
 import hudson.model.Run;
 import hudson.model.TaskListener;
 import hudson.plugins.git.GitSCM;
 import hudson.plugins.git.util.Build;
 import hudson.plugins.git.util.BuildData;
-import org.junit.jupiter.api.BeforeEach;
-
+import java.io.PrintStream;
 import org.jenkinsci.plugins.gitclient.GitClient;
 import org.jenkinsci.plugins.gitclient.SubmoduleUpdateCommand;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -40,7 +38,7 @@ class SubmoduleOptionDepthTest {
     }
 
     static Object[][] depthCombinations() {
-        return new Object[][] { { 0, 1 }, { 1, 1 }, { 2, 2 } };
+        return new Object[][] {{0, 1}, {1, 1}, {2, 2}};
     }
 
     @BeforeEach

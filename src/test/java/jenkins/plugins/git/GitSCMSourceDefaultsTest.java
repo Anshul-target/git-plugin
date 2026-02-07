@@ -7,8 +7,6 @@ class GitSCMSourceDefaultsTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(GitSCMSourceDefaults.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(GitSCMSourceDefaults.class).usingGetClass().verify();
     }
 }

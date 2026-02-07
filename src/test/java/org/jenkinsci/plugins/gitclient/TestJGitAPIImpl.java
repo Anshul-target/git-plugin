@@ -1,9 +1,8 @@
 package org.jenkinsci.plugins.gitclient;
 
 import hudson.model.TaskListener;
-import org.jenkinsci.plugins.gitclient.jgit.PreemptiveAuthHttpClientConnectionFactory;
-
 import java.io.File;
+import org.jenkinsci.plugins.gitclient.jgit.PreemptiveAuthHttpClientConnectionFactory;
 
 /**
  * This is just here to make the constructors public
@@ -14,7 +13,8 @@ public class TestJGitAPIImpl extends JGitAPIImpl {
         super(workspace, listener);
     }
 
-    public TestJGitAPIImpl(File workspace, TaskListener listener, PreemptiveAuthHttpClientConnectionFactory httpConnectionFactory) {
+    public TestJGitAPIImpl(
+            File workspace, TaskListener listener, PreemptiveAuthHttpClientConnectionFactory httpConnectionFactory) {
         super(workspace, listener, httpConnectionFactory);
     }
 }

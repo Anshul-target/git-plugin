@@ -2,7 +2,6 @@ package hudson.plugins.git;
 
 import hudson.Extension;
 import hudson.security.csrf.CrumbExclusion;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

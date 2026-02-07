@@ -1,5 +1,8 @@
 package hudson.plugins.git.browser;
 
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+
 import hudson.model.FreeStyleProject;
 import hudson.util.FormValidation;
 import org.junit.jupiter.api.BeforeAll;
@@ -7,9 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
-
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
 
 @WithJenkins
 class AssemblaWebDoCheckURLTest {
@@ -45,15 +45,16 @@ class AssemblaWebDoCheckURLTest {
 
     @Test
     void testDomainLevelChecksOnRepoUrl() throws Exception {
-        // Invalid URL, missing '/' character - Earlier it would open connection for such mistakes but now check resolves it beforehand.
+        // Invalid URL, missing '/' character - Earlier it would open connection for such mistakes but now check
+        // resolves it beforehand.
         String url = "https:/assembla.com";
-        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
-                is("Invalid URL"));
+        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(), is("Invalid URL"));
     }
 
     @Test
     void testDomainLevelChecksOnRepoUrlInvalidURL() throws Exception {
-        // Invalid URL, missing ':' character - Earlier it would open connection for such mistakes but now check resolves it beforehand.
+        // Invalid URL, missing ':' character - Earlier it would open connection for such mistakes but now check
+        // resolves it beforehand.
         String url = "http//assmebla";
         assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(), is("Invalid URL"));
     }
@@ -69,18 +70,17 @@ class AssemblaWebDoCheckURLTest {
     @Test
     void testPathLevelChecksOnRepoUrlSupersetOfAssembla() throws Exception {
         java.util.Random random = new java.util.Random();
-        String [] urls = {
-          "http://assemblage.com/",
-          "http://assemblage.net/",
-          "http://assemblage.org/",
-          "http://assemblages.com/",
-          "http://assemblages.net/",
-          "http://assemblages.org/",
-          "http://assemblagist.com/",
+        String[] urls = {
+            "http://assemblage.com/",
+            "http://assemblage.net/",
+            "http://assemblage.org/",
+            "http://assemblages.com/",
+            "http://assemblages.net/",
+            "http://assemblages.org/",
+            "http://assemblagist.com/",
         };
         String url = urls[random.nextInt(urls.length)]; // Don't abuse a single web site with tests
-        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
-                is("Invalid URL"));
+        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(), is("Invalid URL"));
     }
 
     @Test
@@ -88,7 +88,8 @@ class AssemblaWebDoCheckURLTest {
         String hostname = "assembla.example.localnet";
         String url = "https://" + hostname + "/space/git-plugin/git/source";
         FormValidation validation = assemblaWebDescriptor.doCheckRepoUrl(project, url);
-        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
+        assertThat(
+                assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
                 is("Exception reading from Assembla URL " + url + " : ERROR: " + hostname));
     }
 
@@ -97,7 +98,8 @@ class AssemblaWebDoCheckURLTest {
         String hostname = "assembla.example.home";
         String url = "https://" + hostname + "/space/git-plugin/git/source";
         FormValidation validation = assemblaWebDescriptor.doCheckRepoUrl(project, url);
-        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
+        assertThat(
+                assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
                 is("Exception reading from Assembla URL " + url + " : ERROR: " + hostname));
     }
 
@@ -106,7 +108,8 @@ class AssemblaWebDoCheckURLTest {
         String hostname = "assembla.myorg.corp";
         String url = "https://" + hostname + "/space/git-plugin/git/source";
         FormValidation validation = assemblaWebDescriptor.doCheckRepoUrl(project, url);
-        assertThat(assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
+        assertThat(
+                assemblaWebDescriptor.doCheckRepoUrl(project, url).getLocalizedMessage(),
                 is("Exception reading from Assembla URL " + url + " : ERROR: " + hostname));
     }
 }

@@ -1,11 +1,11 @@
 package jenkins.plugins.git;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.plugins.git.GitSCM;
 import io.jenkins.plugins.casc.misc.junit.jupiter.AbstractRoundTripTest;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @WithJenkins
 class GitSCMJCasCCompatibilityTest extends AbstractRoundTripTest {

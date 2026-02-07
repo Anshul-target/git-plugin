@@ -3,19 +3,17 @@ package hudson.plugins.git.extensions.impl;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.model.FreeStyleProject;
+import hudson.model.Result;
+import hudson.plugins.git.TestGitRepo;
+import hudson.plugins.git.extensions.GitSCMExtension;
+import hudson.plugins.git.extensions.GitSCMExtensionTest;
 import java.io.File;
 import java.io.IOException;
 import java.util.Set;
-
-import hudson.model.Result;
-import hudson.model.FreeStyleProject;
-import hudson.plugins.git.TestGitRepo;
-import hudson.plugins.git.extensions.GitSCMExtensionTest;
-import org.junit.jupiter.api.Test;
-import hudson.plugins.git.extensions.GitSCMExtension;
-
 import org.jenkinsci.plugins.gitclient.Git;
 import org.jenkinsci.plugins.gitclient.GitClient;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author Ronny Händel

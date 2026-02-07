@@ -1,5 +1,8 @@
 package jenkins.plugins.git.traits;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+
 import hudson.Util;
 import hudson.model.Descriptor;
 import hudson.plugins.git.extensions.GitSCMExtension;
@@ -10,9 +13,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
-
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
 
 @WithJenkins
 class GitSCMExtensionTraitTest {
@@ -37,7 +37,8 @@ class GitSCMExtensionTraitTest {
     @Test
     void extensionClassesOverrideEquals() {
         for (GitSCMExtensionTraitDescriptor d : descriptors()) {
-            assertThat(d.getExtensionClass().getName() + " overrides equals(Object)",
+            assertThat(
+                    d.getExtensionClass().getName() + " overrides equals(Object)",
                     Util.isOverridden(GitSCMExtension.class, d.getExtensionClass(), "equals", Object.class),
                     is(true));
         }
@@ -46,7 +47,8 @@ class GitSCMExtensionTraitTest {
     @Test
     void extensionClassesOverrideHashCode() {
         for (GitSCMExtensionTraitDescriptor d : descriptors()) {
-            assertThat(d.getExtensionClass().getName() + " overrides hashCode()",
+            assertThat(
+                    d.getExtensionClass().getName() + " overrides hashCode()",
                     Util.isOverridden(GitSCMExtension.class, d.getExtensionClass(), "hashCode"),
                     is(true));
         }
@@ -55,7 +57,8 @@ class GitSCMExtensionTraitTest {
     @Test
     void extensionClassesOverrideToString() {
         for (GitSCMExtensionTraitDescriptor d : descriptors()) {
-            assertThat(d.getExtensionClass().getName() + " overrides toString()",
+            assertThat(
+                    d.getExtensionClass().getName() + " overrides toString()",
                     Util.isOverridden(GitSCMExtension.class, d.getExtensionClass(), "toString"),
                     is(true));
         }

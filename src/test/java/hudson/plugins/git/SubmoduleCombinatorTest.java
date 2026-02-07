@@ -1,10 +1,10 @@
 package hudson.plugins.git;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.EnvVars;
 import hudson.model.TaskListener;
 import hudson.util.StreamTaskListener;
-import org.junit.jupiter.api.BeforeEach;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -15,8 +15,7 @@ import java.util.Map;
 import org.eclipse.jgit.lib.ObjectId;
 import org.jenkinsci.plugins.gitclient.Git;
 import org.jenkinsci.plugins.gitclient.GitClient;
-import static org.junit.jupiter.api.Assertions.*;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 @Deprecated
@@ -27,7 +26,8 @@ class SubmoduleCombinatorTest {
     @BeforeEach
     void beforeEach() throws IOException, InterruptedException {
         TaskListener listener = StreamTaskListener.fromStderr();
-        GitClient gitClient = Git.with(listener, new EnvVars()).in(new File(".")).getClient();
+        GitClient gitClient =
+                Git.with(listener, new EnvVars()).in(new File(".")).getClient();
         Collection<SubmoduleConfig> cfg = null;
         combinator = new SubmoduleCombinator(gitClient, listener, cfg);
     }

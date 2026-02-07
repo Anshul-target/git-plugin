@@ -14,19 +14,14 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 class PreBuildMergeWorkflowTest {
 
     @Test
-    void preBuildMergeTriggersDeprecatedWarning(
-            JenkinsRule r,
-            GitSampleRepoRule sampleRepo
-    ) throws Exception {
+    void preBuildMergeTriggersDeprecatedWarning(JenkinsRule r, GitSampleRepoRule sampleRepo) throws Exception {
 
         sampleRepo.init();
 
-        WorkflowJob job =
-                r.jenkins.createProject(WorkflowJob.class,
-                        "pre-build-merge-deprecated-warning");
+        WorkflowJob job = r.jenkins.createProject(WorkflowJob.class, "pre-build-merge-deprecated-warning");
 
-        job.setDefinition(new CpsFlowDefinition(
-                """
+        job.setDefinition(
+                new CpsFlowDefinition("""
                 node {
                   checkout(
                     scmGit(
@@ -41,16 +36,13 @@ class PreBuildMergeWorkflowTest {
                     )
                   )
                 }
-                """.formatted(sampleRepo.toString().replace("\\", "\\\\")),
-                true
-        ));
+                """.formatted(sampleRepo.toString().replace("\\", "\\\\")), true));
 
         WorkflowRun run = r.buildAndAssertSuccess(job);
 
         r.waitForMessage(
                 "DEPRECATED: The 'Merge before build' extension is deprecated for Pipeline jobs. "
                         + "Pipeline users should perform merges explicitly using shell steps (e.g. sh 'git merge').",
-                run
-        );
+                run);
     }
 }

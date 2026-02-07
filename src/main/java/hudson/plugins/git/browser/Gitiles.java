@@ -1,5 +1,6 @@
 package hudson.plugins.git.browser;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.Util;
 import hudson.model.Descriptor;
@@ -10,23 +11,18 @@ import hudson.plugins.git.Messages;
 import hudson.scm.RepositoryBrowser;
 import hudson.util.FormValidation;
 import hudson.util.FormValidation.URLCheck;
-
+import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.io.Serial;
 import java.net.URISyntaxException;
 import java.net.URL;
-
-import edu.umd.cs.findbugs.annotations.NonNull;
-import jakarta.servlet.ServletException;
-
 import net.sf.json.JSONObject;
-
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.interceptor.RequirePOST;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.interceptor.RequirePOST;
 
 /**
  * @author Manolo Carrasco Moñino
@@ -61,7 +57,6 @@ public class Gitiles extends GitRepositoryBrowser {
         return new URL(url + "+/" + changeSet.getId() + "%5E%21");
     }
 
-
     @Extension
     @Symbol("gitiles")
     public static class ViewGitWebDescriptor extends Descriptor<RepositoryBrowser<?>> {
@@ -76,11 +71,12 @@ public class Gitiles extends GitRepositoryBrowser {
         }
 
         @RequirePOST
-        public FormValidation doCheckRepoUrl(@AncestorInPath Item project, @QueryParameter(fixEmpty = true) final String repoUrl)
+        public FormValidation doCheckRepoUrl(
+                @AncestorInPath Item project, @QueryParameter(fixEmpty = true) final String repoUrl)
                 throws IOException, ServletException, URISyntaxException {
 
             String cleanUrl = Util.fixEmptyAndTrim(repoUrl);
-            if(initialChecksAndReturnOk(project, cleanUrl)){
+            if (initialChecksAndReturnOk(project, cleanUrl)) {
                 return FormValidation.ok();
             }
             if (!validateUrl(cleanUrl)) {
@@ -89,8 +85,7 @@ public class Gitiles extends GitRepositoryBrowser {
             return new URLCheck() {
                 protected FormValidation check() throws IOException {
                     String v = cleanUrl;
-                    if (!v.endsWith("/"))
-                        v += '/';
+                    if (!v.endsWith("/")) v += '/';
 
                     try {
                         // gitiles has a line in main page indicating how to clone the project

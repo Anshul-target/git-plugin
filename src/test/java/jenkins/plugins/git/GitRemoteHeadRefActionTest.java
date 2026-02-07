@@ -7,8 +7,6 @@ class GitRemoteHeadRefActionTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(GitRemoteHeadRefAction.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(GitRemoteHeadRefAction.class).usingGetClass().verify();
     }
 }

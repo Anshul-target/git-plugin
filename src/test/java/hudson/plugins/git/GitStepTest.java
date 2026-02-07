@@ -24,40 +24,35 @@
 
 package hudson.plugins.git;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.CredentialsScope;
 import com.cloudbees.plugins.credentials.common.IdCredentials;
 import com.cloudbees.plugins.credentials.domains.Domain;
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl;
 import hudson.model.Label;
-import hudson.plugins.git.GitSCM;
-import hudson.plugins.git.GitStatus;
-import hudson.plugins.git.GitTagAction;
 import hudson.plugins.git.util.BuildData;
 import hudson.scm.ChangeLogSet;
 import hudson.scm.SCM;
 import hudson.triggers.SCMTrigger;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Iterator;
 import java.util.List;
-
-import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
-import jenkins.util.VirtualFile;
 import jenkins.plugins.git.CliGitCommand;
 import jenkins.plugins.git.GitSampleRepoRule;
 import jenkins.plugins.git.GitStep;
+import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
+import jenkins.util.VirtualFile;
 import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.job.WorkflowRun;
 import org.jenkinsci.plugins.workflow.steps.Step;
 import org.jenkinsci.plugins.workflow.steps.StepConfigTester;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.junit.jupiter.api.Assertions.*;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -125,9 +120,9 @@ class GitStepTest {
     @Test
     void roundtrip_withcredentials() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-        IdCredentials c = new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, null, null, "user", "password-needs-to-be-14");
-        CredentialsProvider.lookupStores(r.jenkins).iterator().next()
-                .addCredentials(Domain.global(), c);
+        IdCredentials c = new UsernamePasswordCredentialsImpl(
+                CredentialsScope.GLOBAL, null, null, "user", "password-needs-to-be-14");
+        CredentialsProvider.lookupStores(r.jenkins).iterator().next().addCredentials(Domain.global(), c);
         GitStep step = new GitStep("git@github.com:jenkinsci/workflow-plugin.git");
         step.setCredentialsId(c.getId());
         Step roundtrip = new StepConfigTester(r).configRoundTrip(step);
@@ -141,12 +136,12 @@ class GitStepTest {
         WorkflowJob p = r.jenkins.createProject(WorkflowJob.class, "demo");
         r.createOnlineSlave(Label.get("remote"));
         p.setDefinition(new CpsFlowDefinition(
-            "node('remote') {\n" +
-            "    ws {\n" +
-            "        git(url: $/" + sampleRepo + "/$, poll: false, changelog: false)\n" +
-            "        archive '**'\n" +
-            "    }\n" +
-            "}", true));
+                "node('remote') {\n" + "    ws {\n"
+                        + "        git(url: $/"
+                        + sampleRepo + "/$, poll: false, changelog: false)\n" + "        archive '**'\n"
+                        + "    }\n"
+                        + "}",
+                true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
         r.waitForMessage("Cloning the remote Git repository", b); // GitSCM.retrieveChanges
         assertTrue(b.getArtifactManager().root().child("file").isFile());
@@ -166,13 +161,13 @@ class GitStepTest {
         p.addTrigger(new SCMTrigger("")); // no schedule, use notifyCommit only
         r.createOnlineSlave(Label.get("remote"));
         p.setDefinition(new CpsFlowDefinition(
-            "node('remote') {\n" +
-            "    ws {\n" +
-            "        git($/" + sampleRepo + "/$)\n" +
-            "        def tokenBranch = tm '${GIT_BRANCH,fullName=false}'\n" +
-            "        echo \"token macro expanded branch is ${tokenBranch}\"\n" +
-            "    }\n" +
-            "}", true));
+                "node('remote') {\n" + "    ws {\n"
+                        + "        git($/"
+                        + sampleRepo + "/$)\n" + "        def tokenBranch = tm '${GIT_BRANCH,fullName=false}'\n"
+                        + "        echo \"token macro expanded branch is ${tokenBranch}\"\n"
+                        + "    }\n"
+                        + "}",
+                true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
         r.waitForMessage("token macro expanded branch is remotes/origin/master", b); // Unexpected but current behavior
         sampleRepo.write("nextfile", "");
@@ -207,17 +202,17 @@ class GitStepTest {
         p.addTrigger(new SCMTrigger(""));
         p.setQuietPeriod(3); // so it only does one build
         p.setDefinition(new CpsFlowDefinition(
-            "node {\n" +
-            "    ws {\n" +
-            "        dir('main') {\n" +
-            "            git($/" + sampleRepo + "/$)\n" +
-            "        }\n" +
-            "        dir('other') {\n" +
-            "            git($/" + otherRepo + "/$)\n" +
-            "        }\n" +
-            "        archive '**'\n" +
-            "    }\n" +
-            "}", true));
+                "node {\n" + "    ws {\n"
+                        + "        dir('main') {\n"
+                        + "            git($/"
+                        + sampleRepo + "/$)\n" + "        }\n"
+                        + "        dir('other') {\n"
+                        + "            git($/"
+                        + otherRepo + "/$)\n" + "        }\n"
+                        + "        archive '**'\n"
+                        + "    }\n"
+                        + "}",
+                true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
         VirtualFile artifacts = b.getArtifactManager().root();
         assertTrue(artifacts.child("main/file").isFile());
@@ -237,9 +232,13 @@ class GitStepTest {
         assertTrue(artifacts.child("other/otherfile2").isFile());
         Iterator<? extends SCM> scms = p.getSCMs().iterator();
         assertTrue(scms.hasNext());
-        assertEquals(sampleRepo.toString(), ((GitSCM) scms.next()).getRepositories().get(0).getURIs().get(0).toString());
+        assertEquals(
+                sampleRepo.toString(),
+                ((GitSCM) scms.next()).getRepositories().get(0).getURIs().get(0).toString());
         assertTrue(scms.hasNext());
-        assertEquals(otherRepo.toString(), ((GitSCM) scms.next()).getRepositories().get(0).getURIs().get(0).toString());
+        assertEquals(
+                otherRepo.toString(),
+                ((GitSCM) scms.next()).getRepositories().get(0).getURIs().get(0).toString());
         assertFalse(scms.hasNext());
         List<ChangeLogSet<? extends ChangeLogSet.Entry>> changeSets = b.getChangeSets();
         assertEquals(2, changeSets.size());
@@ -270,14 +269,14 @@ class GitStepTest {
         otherRepo.git("commit", "--message=init");
         WorkflowJob p = r.jenkins.createProject(WorkflowJob.class, "demo");
         p.setDefinition(new CpsFlowDefinition(
-            "node {\n" +
-            "    dir('main') {\n" +
-            "        git($/" + otherRepo + "/$)\n" +
-            "    }\n" +
-            "    dir('other') {\n" +
-            "        git($/" + otherRepo + "/$)\n" +
-            "    }\n" +
-            "}", true));
+                "node {\n" + "    dir('main') {\n"
+                        + "        git($/"
+                        + otherRepo + "/$)\n" + "    }\n"
+                        + "    dir('other') {\n"
+                        + "        git($/"
+                        + otherRepo + "/$)\n" + "    }\n"
+                        + "}",
+                true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
         assertEquals(1, b.getActions(BuildData.class).size());
         assertEquals(0, b.getActions(GitTagAction.class).size());
@@ -301,15 +300,16 @@ class GitStepTest {
         sampleRepo.init();
         WorkflowJob p = r.jenkins.createProject(WorkflowJob.class, "p");
         p.setDefinition(new CpsFlowDefinition(
-            "def rungit(cmd) {def gitcmd = \"git ${cmd}\"; if (isUnix()) {sh gitcmd} else {bat gitcmd}}\n" +
-            "node {\n" +
-            "  git url: $/" + sampleRepo + "/$\n" +
-            "  writeFile file: 'file', text: 'edited by build'\n" +
-            "  rungit 'config --local commit.gpgsign false'\n" +
-            "  rungit 'config --local tag.gpgSign false'\n" +
-            "  rungit 'commit --all --message=edits'\n" +
-            "  rungit 'show master'\n" +
-            "}", true));
+                "def rungit(cmd) {def gitcmd = \"git ${cmd}\"; if (isUnix()) {sh gitcmd} else {bat gitcmd}}\n"
+                        + "node {\n"
+                        + "  git url: $/"
+                        + sampleRepo + "/$\n" + "  writeFile file: 'file', text: 'edited by build'\n"
+                        + "  rungit 'config --local commit.gpgsign false'\n"
+                        + "  rungit 'config --local tag.gpgSign false'\n"
+                        + "  rungit 'commit --all --message=edits'\n"
+                        + "  rungit 'show master'\n"
+                        + "}",
+                true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
         r.waitForMessage("+edited by build", b);
     }
@@ -318,8 +318,7 @@ class GitStepTest {
         sampleRepo.init();
         WorkflowJob p = r.jenkins.createProject(WorkflowJob.class, "demo");
         p.addTrigger(new SCMTrigger("")); // no schedule, use notifyCommit only
-        p.setDefinition(new CpsFlowDefinition(
-            """
+        p.setDefinition(new CpsFlowDefinition("""
             node {
                 error('this should never be called')
             }
@@ -342,7 +341,10 @@ class GitStepTest {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         createJob();
         String response = sampleRepo.notifyCommitWithResults(r, null);
-        assertThat(response, containsString("An access token is required. Please refer to Git plugin documentation (https://plugins.jenkins.io/git/#plugin-content-push-notification-from-repository) for details."));
+        assertThat(
+                response,
+                containsString(
+                        "An access token is required. Please refer to Git plugin documentation (https://plugins.jenkins.io/git/#plugin-content-push-notification-from-repository) for details."));
     }
 
     @Test
@@ -368,5 +370,4 @@ class GitStepTest {
         String response = sampleRepo.notifyCommitWithResults(r, null, sha1);
         assertThat(response, containsString("An access token is required when using the sha1 parameter"));
     }
-
 }

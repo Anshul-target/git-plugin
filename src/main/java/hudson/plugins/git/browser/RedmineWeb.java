@@ -1,24 +1,23 @@
 package hudson.plugins.git.browser;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.model.Descriptor;
 import hudson.plugins.git.GitChangeSet;
 import hudson.plugins.git.GitChangeSet.Path;
 import hudson.scm.EditType;
 import hudson.scm.RepositoryBrowser;
+import java.io.IOException;
+import java.io.Serial;
+import java.net.URL;
 import net.sf.json.JSONObject;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.StaplerRequest2;
 
-import edu.umd.cs.findbugs.annotations.NonNull;
-import java.io.IOException;
-import java.io.Serial;
-import java.net.URL;
-
 /**
  * Git Browser for <a href="http://www.redmine.org/">Redmine</a>.
- * 
+ *
  * @author mfriedenhagen
  */
 public class RedmineWeb extends GitRepositoryBrowser {
@@ -39,13 +38,13 @@ public class RedmineWeb extends GitRepositoryBrowser {
 
     /**
      * Creates a link to the file diff.
-     * 
+     *
      * https://SERVER/PATH/projects/PROJECT/repository/revisions/a9182a07750c9a0dfd89a8461adf72ef5ef0885b/diff/pom.xml
-     * 
+     *
      * Returns a diff link for {@link EditType#DELETE} and {@link EditType#EDIT}, for {@link EditType#ADD} returns an
      * {@link #getFileLink}.
-     * 
-     * 
+     *
+     *
      * @param path
      *            affected file path
      * @return diff link
@@ -69,7 +68,7 @@ public class RedmineWeb extends GitRepositoryBrowser {
      * Creates a link to the file.
      * https://SERVER/PATH/projects/PROJECT/repository/revisions/a9182a07750c9a0dfd89a8461adf72ef5ef0885b/entry/pom.xml
      * For deleted files just returns a diff link, which will have /dev/null as target file.
-     * 
+     *
      * @param path affected file path
      * @return file link
      * @throws IOException on input or output error
@@ -94,9 +93,9 @@ public class RedmineWeb extends GitRepositoryBrowser {
         }
 
         @Override
-        public RedmineWeb newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject) throws FormException {
+        public RedmineWeb newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject)
+                throws FormException {
             return req.bindJSON(RedmineWeb.class, jsonObject);
         }
     }
-
 }

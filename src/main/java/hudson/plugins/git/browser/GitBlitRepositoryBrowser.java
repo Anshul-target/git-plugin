@@ -1,5 +1,6 @@
 package hudson.plugins.git.browser;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.Util;
 import hudson.model.Descriptor;
@@ -11,15 +12,6 @@ import hudson.scm.EditType;
 import hudson.scm.RepositoryBrowser;
 import hudson.util.FormValidation;
 import hudson.util.FormValidation.URLCheck;
-import net.sf.json.JSONObject;
-import org.jenkinsci.Symbol;
-import org.kohsuke.stapler.AncestorInPath;
-import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.interceptor.RequirePOST;
-import org.kohsuke.stapler.QueryParameter;
-import org.kohsuke.stapler.StaplerRequest2;
-
-import edu.umd.cs.findbugs.annotations.NonNull;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
 import java.io.Serial;
@@ -27,6 +19,13 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import net.sf.json.JSONObject;
+import org.jenkinsci.Symbol;
+import org.kohsuke.stapler.AncestorInPath;
+import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.QueryParameter;
+import org.kohsuke.stapler.StaplerRequest2;
+import org.kohsuke.stapler.interceptor.RequirePOST;
 
 public class GitBlitRepositoryBrowser extends GitRepositoryBrowser {
 
@@ -44,11 +43,14 @@ public class GitBlitRepositoryBrowser extends GitRepositoryBrowser {
     @Override
     public URL getDiffLink(Path path) throws IOException {
         URL url = getUrl();
-        return new URL(url,
-                       "%sblobdiff?r=%s&h=%s&hb=%s".formatted(url.getPath(),
-                                                              encodeString(projectName),
-                                                              path.getChangeSet().getId(),
-                                                              path.getChangeSet().getParentCommit()));
+        return new URL(
+                url,
+                "%sblobdiff?r=%s&h=%s&hb=%s"
+                        .formatted(
+                                url.getPath(),
+                                encodeString(projectName),
+                                path.getChangeSet().getId(),
+                                path.getChangeSet().getParentCommit()));
     }
 
     @Override
@@ -57,26 +59,28 @@ public class GitBlitRepositoryBrowser extends GitRepositoryBrowser {
             return null;
         }
         URL url = getUrl();
-        return new URL(url,
-                       "%sblob?r=%s&h=%s&f=%s".formatted(url.getPath(),
-                                                         encodeString(projectName),
-                                                         path.getChangeSet().getId(),
-                                                         encodeString(path.getPath())));
+        return new URL(
+                url,
+                "%sblob?r=%s&h=%s&f=%s"
+                        .formatted(
+                                url.getPath(),
+                                encodeString(projectName),
+                                path.getChangeSet().getId(),
+                                encodeString(path.getPath())));
     }
 
     @Override
     public URL getChangeSetLink(GitChangeSet changeSet) throws IOException {
         URL url = getUrl();
-        return new URL(url, "%scommit?r=%s&h=%s".formatted(url.getPath(),
-                                                           encodeString(projectName),
-                                                           changeSet.getId()));
+        return new URL(
+                url, "%scommit?r=%s&h=%s".formatted(url.getPath(), encodeString(projectName), changeSet.getId()));
     }
 
     public String getProjectName() {
         return projectName;
     }
 
-     private String encodeString(final String s) {
+    private String encodeString(final String s) {
         return URLEncoder.encode(s, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
     }
 
@@ -89,21 +93,21 @@ public class GitBlitRepositoryBrowser extends GitRepositoryBrowser {
         }
 
         @Override
-        public GitBlitRepositoryBrowser newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject) throws FormException {
+        public GitBlitRepositoryBrowser newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject)
+                throws FormException {
             return req.bindJSON(GitBlitRepositoryBrowser.class, jsonObject);
         }
 
         @RequirePOST
-        public FormValidation doCheckRepoUrl(@AncestorInPath Item project, @QueryParameter(fixEmpty = true) final String repoUrl)
+        public FormValidation doCheckRepoUrl(
+                @AncestorInPath Item project, @QueryParameter(fixEmpty = true) final String repoUrl)
                 throws IOException, ServletException, URISyntaxException {
 
             String cleanUrl = Util.fixEmptyAndTrim(repoUrl);
-            if (initialChecksAndReturnOk(project, cleanUrl))
-            {
+            if (initialChecksAndReturnOk(project, cleanUrl)) {
                 return FormValidation.ok();
             }
-            if (!validateUrl(cleanUrl))
-            {
+            if (!validateUrl(cleanUrl)) {
                 return FormValidation.error(Messages.invalidUrl());
             }
             return new URLCheck() {

@@ -1,5 +1,8 @@
 package hudson.plugins.git.extensions.impl;
 
+import static hudson.Functions.isWindows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Result;
@@ -7,20 +10,15 @@ import hudson.model.Run;
 import hudson.model.View;
 import hudson.plugins.git.AbstractGitTestCase;
 import hudson.plugins.git.BranchSpec;
-
 import hudson.plugins.git.GitSCM;
 import hudson.plugins.git.GitStatusTest;
 import hudson.util.RunList;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
 
@@ -47,7 +45,8 @@ class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
                 Logger.getLogger(GitStatusTest.class.getName()).log(Level.INFO, "Waiting for {0}", run);
                 r.waitForCompletion(run);
             } catch (InterruptedException ex) {
-                Logger.getLogger(GitStatusTest.class.getName()).log(Level.SEVERE, "Interrupted waiting for GitStatusTest job", ex);
+                Logger.getLogger(GitStatusTest.class.getName())
+                        .log(Level.SEVERE, "Interrupted waiting for GitStatusTest job", ex);
             }
         });
     }
@@ -59,9 +58,7 @@ class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
         branchSpec.add(new BranchSpec("master"));
         branchSpec.add(new BranchSpec("foo"));
         branchSpec.add(new BranchSpec("bar"));
-        FreeStyleProject project = setupProject(branchSpec, false, "",
-                "","",
-                "", false, "");
+        FreeStyleProject project = setupProject(branchSpec, false, "", "", "", "", false, "");
 
         ((GitSCM) project.getScm()).getExtensions().add(new BuildSingleRevisionOnly());
         final String commitFile = "commitFile1";
@@ -79,8 +76,8 @@ class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
         final FreeStyleBuild build = build(project, Result.SUCCESS, commitFile);
 
         r.assertBuildStatusSuccess(build);
-        boolean result = build.getLog(100).contains(
-                "Scheduling another build to catch up with %s".formatted(project.getName()));
+        boolean result =
+                build.getLog(100).contains("Scheduling another build to catch up with %s".formatted(project.getName()));
         assertFalse(result, "Single revision scheduling did not prevent a build of a different revision");
     }
 
@@ -91,9 +88,7 @@ class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
         branchSpec.add(new BranchSpec("master"));
         branchSpec.add(new BranchSpec("foo"));
         branchSpec.add(new BranchSpec("bar"));
-        FreeStyleProject project = setupProject(branchSpec, false, "",
-                "","",
-                "", false, "");
+        FreeStyleProject project = setupProject(branchSpec, false, "", "", "", "", false, "");
 
         final String commitFile = "commitFile1";
         // create the initial master commit
@@ -120,5 +115,4 @@ class BuildSingleRevisionOnlyTest extends AbstractGitTestCase {
         java.util.Random random = new java.util.Random();
         Thread.sleep(500L + random.nextInt(300));
     }
-
 }

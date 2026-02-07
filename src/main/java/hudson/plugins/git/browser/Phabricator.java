@@ -1,19 +1,18 @@
 package hudson.plugins.git.browser;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.model.Descriptor;
 import hudson.plugins.git.GitChangeSet;
 import hudson.plugins.git.GitChangeSet.Path;
 import hudson.scm.RepositoryBrowser;
+import java.io.IOException;
+import java.io.Serial;
+import java.net.URL;
 import net.sf.json.JSONObject;
 import org.jenkinsci.Symbol;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.StaplerRequest2;
-
-import edu.umd.cs.findbugs.annotations.NonNull;
-import java.io.IOException;
-import java.io.Serial;
-import java.net.URL;
 
 /**
  * Git Browser for Phabricator
@@ -91,7 +90,8 @@ public class Phabricator extends GitRepositoryBrowser {
         }
 
         @Override
-        public Phabricator newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject) throws FormException {
+        public Phabricator newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject)
+                throws FormException {
             return req.bindJSON(Phabricator.class, jsonObject);
         }
     }

@@ -1,24 +1,21 @@
 package jenkins.plugins.git;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.plugins.git.BranchSpec;
 import hudson.plugins.git.GitSCM;
 import hudson.plugins.git.UserRemoteConfig;
-
 import java.util.ArrayList;
 import java.util.List;
 import jenkins.scm.api.SCMHead;
 import jenkins.scm.api.SCMRevision;
 import nl.jqno.equalsverifier.EqualsVerifier;
-import org.junit.jupiter.api.BeforeEach;
-
 import org.eclipse.jgit.transport.RefSpec;
-
-import static org.junit.jupiter.api.Assertions.*;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import static org.mockito.Mockito.*;
 
 class AbstractGitSCMSourceTrivialTest {
 
@@ -211,5 +208,4 @@ class AbstractGitSCMSourceTrivialTest {
             throw new UnsupportedOperationException("Intentionally unimplemented");
         }
     }
-
 }

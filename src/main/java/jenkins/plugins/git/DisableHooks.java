@@ -4,7 +4,6 @@ import hudson.Functions;
 import hudson.remoting.VirtualChannel;
 import java.io.IOException;
 import java.io.Serial;
-
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.StoredConfig;
 import org.jenkinsci.plugins.gitclient.RepositoryCallback;

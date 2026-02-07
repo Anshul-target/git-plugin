@@ -1,16 +1,15 @@
 package hudson.plugins.git.browser;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import hudson.plugins.git.GitChangeSet;
 import hudson.scm.EditType;
-import org.junit.jupiter.api.Test;
-
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.fail;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -30,7 +29,7 @@ class AssemblaWebTest {
 
     static Collection permuteAuthorName() {
         List<Object[]> values = new ArrayList<>();
-        boolean[] allowed = { true, false};
+        boolean[] allowed = {true, false};
         for (boolean authorName : allowed) {
             Object[] combination = {authorName};
             values.add(combination);
@@ -74,5 +73,4 @@ class AssemblaWebTest {
             assertEquals(expectedFileLink, fileLink, msg);
         }
     }
-
 }

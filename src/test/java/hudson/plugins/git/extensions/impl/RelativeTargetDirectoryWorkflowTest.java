@@ -14,19 +14,15 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 class RelativeTargetDirectoryWorkflowTest {
 
     @Test
-    void relativeTargetDirectoryTriggersDeprecatedWarning(
-            JenkinsRule r,
-            GitSampleRepoRule sampleRepo
-    ) throws Exception {
+    void relativeTargetDirectoryTriggersDeprecatedWarning(JenkinsRule r, GitSampleRepoRule sampleRepo)
+            throws Exception {
 
         sampleRepo.init();
 
-        WorkflowJob job =
-                r.jenkins.createProject(WorkflowJob.class,
-                        "relative-target-directory-deprecated-warning");
+        WorkflowJob job = r.jenkins.createProject(WorkflowJob.class, "relative-target-directory-deprecated-warning");
 
-        job.setDefinition(new CpsFlowDefinition(
-                """
+        job.setDefinition(
+                new CpsFlowDefinition("""
                 node {
                   checkout(
                     scmGit(
@@ -38,16 +34,13 @@ class RelativeTargetDirectoryWorkflowTest {
                     )
                   )
                 }
-                """.formatted(sampleRepo.toString().replace("\\", "\\\\")),
-                true
-        ));
+                """.formatted(sampleRepo.toString().replace("\\", "\\\\")), true));
 
         WorkflowRun run = r.buildAndAssertSuccess(job);
 
         r.waitForMessage(
                 "DEPRECATED: Relative target directory is deprecated for Pipeline jobs. "
                         + "Use the 'dir' step instead.",
-                run
-        );
+                run);
     }
 }

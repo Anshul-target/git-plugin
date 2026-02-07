@@ -1,5 +1,20 @@
 package hudson.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import hudson.EnvVars;
+import hudson.FilePath;
+import hudson.model.Descriptor;
+import hudson.model.FreeStyleProject;
+import hudson.model.Run;
+import hudson.model.TaskListener;
+import hudson.plugins.git.GitSCM.DescriptorImpl;
+import hudson.plugins.git.extensions.impl.LocalBranch;
+import jakarta.servlet.ServletException;
 import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
@@ -14,39 +29,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-
-import hudson.EnvVars;
-import hudson.FilePath;
-import hudson.model.Descriptor;
-import hudson.model.FreeStyleProject;
-import hudson.model.Run;
-import hudson.model.TaskListener;
-import hudson.plugins.git.GitSCM.DescriptorImpl;
-import hudson.plugins.git.extensions.impl.LocalBranch;
-
+import jenkins.plugins.git.GitSampleRepoRule;
 import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
 import org.eclipse.jgit.lib.ObjectId;
-import org.jenkinsci.plugins.gitclient.Git;
-import org.jenkinsci.plugins.gitclient.GitClient;
-
-import jenkins.plugins.git.GitSampleRepoRule;
-
-import static hudson.Functions.isWindows;
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.htmlunit.html.HtmlForm;
 import org.htmlunit.html.HtmlPage;
-
+import org.jenkinsci.plugins.gitclient.Git;
+import org.jenkinsci.plugins.gitclient.GitClient;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.TestExtension;
-
-import jakarta.servlet.ServletException;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 /**
@@ -88,7 +82,7 @@ class GitTagActionTest {
     private static DescriptorImpl gitSCMDescriptor = null;
 
     @BeforeAll
-    static void beforeAll(JenkinsRule rule, GitSampleRepoRule repo) throws  Exception {
+    static void beforeAll(JenkinsRule rule, GitSampleRepoRule repo) throws Exception {
         if (isWindows()) { // Test is unreliable on Windows, too low value to investigate further
             /* Do not distract warnings system by using assumeThat to skip tests */
             return;
@@ -214,7 +208,9 @@ class GitTagActionTest {
         assertThat(stringWriter.toString(), containsString(commitMessage));
 
         /* Fail if master branch is not defined in the workspace */
-        assertThat(workspaceGitClient.getRemoteUrl("origin"), is(sampleRepo.fileUrl().replace("file:/", "file:///")));
+        assertThat(
+                workspaceGitClient.getRemoteUrl("origin"),
+                is(sampleRepo.fileUrl().replace("file:/", "file:///")));
         Set<Branch> branches = workspaceGitClient.getBranches();
         if (branches.isEmpty()) {
             /* Should not be required since the LocalBranch extension was enabled */
@@ -280,7 +276,8 @@ class GitTagActionTest {
             }
 
             @Override
-            protected GitClient getGitClient(TaskListener listener, EnvVars environment, FilePath workspace) throws IOException, InterruptedException {
+            protected GitClient getGitClient(TaskListener listener, EnvVars environment, FilePath workspace)
+                    throws IOException, InterruptedException {
                 GitClient gitClient = super.getGitClient(listener, environment, workspace);
                 try {
                     gitClient.config(GitClient.ConfigLevel.LOCAL, "commit.gpgsign", "false");
@@ -291,9 +288,7 @@ class GitTagActionTest {
                 return gitClient;
             }
         }
-
     }
-
 
     private static Set<String> getMatchingTagNames() throws Exception {
         Set<GitObject> tags = workspaceGitClient.getTags();
@@ -435,5 +430,4 @@ class GitTagActionTest {
     private static String chooseGitImplementation() {
         return random.nextBoolean() ? "git" : "jgit";
     }
-
 }

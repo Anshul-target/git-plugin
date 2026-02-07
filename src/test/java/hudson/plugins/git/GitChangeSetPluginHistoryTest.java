@@ -1,38 +1,32 @@
 package hudson.plugins.git;
 
-import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
-import org.jenkinsci.plugins.gitclient.Git;
-import org.jenkinsci.plugins.gitclient.GitClient;
-
-import org.eclipse.jgit.lib.ObjectId;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
 
 import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.model.TaskListener;
 import hudson.util.StreamTaskListener;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.StringWriter;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
-
+import jenkins.plugins.git.GitSampleRepoRule;
+import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
+import org.eclipse.jgit.lib.ObjectId;
+import org.jenkinsci.plugins.gitclient.Git;
+import org.jenkinsci.plugins.gitclient.GitClient;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
-
-import jenkins.plugins.git.GitSampleRepoRule;
 
 @ParameterizedClass(name = "{2}-{1}")
 @MethodSource("generateData")
@@ -52,7 +46,8 @@ class GitChangeSetPluginHistoryTest {
         this.sha1 = ObjectId.fromString(sha1String);
         StringWriter stringWriter = new StringWriter();
         git.changelog().includes(sha1).max(1).to(stringWriter).execute();
-        List<String> changeLogStrings = new ArrayList<>(Arrays.asList(stringWriter.toString().split("\n")));
+        List<String> changeLogStrings =
+                new ArrayList<>(Arrays.asList(stringWriter.toString().split("\n")));
         changeSet = new GitChangeSet(changeLogStrings, authorOrCommitter);
     }
 
@@ -84,13 +79,16 @@ class GitChangeSetPluginHistoryTest {
 
     static Collection<Object[]> generateData() throws Exception {
         List<Object[]> args = new ArrayList<>();
-        String[] implementations = new String[]{"git", "jgit"};
+        String[] implementations = new String[] {"git", "jgit"};
         boolean[] choices = {true, false};
 
         for (final String implementation : implementations) {
             EnvVars envVars = new EnvVars();
             TaskListener listener = StreamTaskListener.fromStdout();
-            GitClient git = Git.with(listener, envVars).in(new FilePath(new File("."))).using(implementation).getClient();
+            GitClient git = Git.with(listener, envVars)
+                    .in(new FilePath(new File(".")))
+                    .using(implementation)
+                    .getClient();
             List<ObjectId> allNonMergeChanges = getNonMergeChanges();
             int count = allNonMergeChanges.size() / 10; /* 10% of all changes */
 

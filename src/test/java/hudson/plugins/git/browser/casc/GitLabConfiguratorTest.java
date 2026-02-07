@@ -1,13 +1,13 @@
 package hudson.plugins.git.browser.casc;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.plugins.git.browser.GitLab;
 import io.jenkins.plugins.casc.ConfigurationContext;
 import io.jenkins.plugins.casc.model.Mapping;
 import org.junit.jupiter.api.Test;
-
-import static org.hamcrest.Matchers.*;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
 
 class GitLabConfiguratorTest {
 
@@ -48,7 +48,8 @@ class GitLabConfiguratorTest {
         expectedMapping.put("version", "1.1");
         final GitLab configuration = new GitLab("http://fake", "1.1");
 
-        final Mapping described = configurator.describe(configuration, NULL_CONFIGURATION_CONTEXT).asMapping();
+        final Mapping described =
+                configurator.describe(configuration, NULL_CONFIGURATION_CONTEXT).asMapping();
         assertEquals(expectedMapping.getScalarValue("repoUrl"), described.getScalarValue("repoUrl"));
         assertEquals(expectedMapping.getScalarValue("version"), described.getScalarValue("version"));
     }
@@ -77,7 +78,6 @@ class GitLabConfiguratorTest {
         final GitLab instance = configurator.instance(mapping, NULL_CONFIGURATION_CONTEXT);
         assertEquals(expectedConfiguration.getRepoUrl(), instance.getRepoUrl());
         assertEquals(String.valueOf(expectedConfiguration.getVersion()), String.valueOf(instance.getVersion()));
-
     }
 
     @Test
@@ -91,7 +91,6 @@ class GitLabConfiguratorTest {
         assertThat(instance.getRepoUrl(), isEmptyString());
         assertEquals(String.valueOf(expectedConfiguration.getVersion()), String.valueOf(instance.getVersion()));
     }
-
 
     @Test
     @Deprecated
@@ -143,5 +142,4 @@ class GitLabConfiguratorTest {
         assertEquals(expectedConfiguration.getRepoUrl(), instance.getRepoUrl());
         assertEquals(String.valueOf(expectedConfiguration.getVersion()), String.valueOf(instance.getVersion()));
     }
-
 }

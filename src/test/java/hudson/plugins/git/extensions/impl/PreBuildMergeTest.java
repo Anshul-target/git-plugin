@@ -1,5 +1,7 @@
 package hudson.plugins.git.extensions.impl;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Result;
@@ -10,15 +12,11 @@ import hudson.plugins.git.UserMergeOptions;
 import hudson.plugins.git.extensions.GitSCMExtension;
 import hudson.plugins.git.extensions.GitSCMExtensionTest;
 import hudson.plugins.git.util.BuildData;
-import nl.jqno.equalsverifier.EqualsVerifier;
-import org.junit.jupiter.api.Test;
-
-import org.jenkinsci.plugins.gitclient.MergeCommand;
-
 import java.io.File;
 import java.io.IOException;
-
-import static org.junit.jupiter.api.Assertions.*;
+import nl.jqno.equalsverifier.EqualsVerifier;
+import org.jenkinsci.plugins.gitclient.MergeCommand;
+import org.junit.jupiter.api.Test;
 
 /**
  * @author dalvizu
@@ -48,7 +46,7 @@ class PreBuildMergeTest extends GitSCMExtensionTest {
     void testFailedMerge() throws Exception {
         FreeStyleBuild firstBuild = build(project, Result.SUCCESS);
         assertEquals(GitSCM.class, project.getScm().getClass());
-        GitSCM gitSCM = (GitSCM)project.getScm();
+        GitSCM gitSCM = (GitSCM) project.getScm();
         BuildData buildData = gitSCM.getBuildData(firstBuild);
         assertNotNull(buildData, "Build data not found");
         assertEquals(firstBuild.getNumber(), buildData.lastBuild.getBuildNumber());
@@ -60,37 +58,53 @@ class PreBuildMergeTest extends GitSCMExtensionTest {
         // pretend we merged and published it successfully
         repo.git.deleteBranch("integration");
         repo.git.checkoutBranch("integration", "master");
-        repo.commit(MASTER_FILE, "new content on integration branch", repo.johnDoe, repo.johnDoe, "Commit which should fail!");
+        repo.commit(
+                MASTER_FILE,
+                "new content on integration branch",
+                repo.johnDoe,
+                repo.johnDoe,
+                "Commit which should fail!");
         repo.git.checkout().ref("master").execute();
 
         // make a new commit in master branch, this commit should not merge cleanly!
         assertFalse(project.poll(listener).hasChanges(), "SCM polling should not detect any more changes after build");
-        String conflictSha1 = repo.commit(MASTER_FILE, "new content - expect a merge conflict!", repo.johnDoe, repo.johnDoe, "Commit which should fail!");
+        String conflictSha1 = repo.commit(
+                MASTER_FILE,
+                "new content - expect a merge conflict!",
+                repo.johnDoe,
+                repo.johnDoe,
+                "Commit which should fail!");
         assertTrue(project.poll(listener).hasChanges(), "SCM polling should detect changes");
 
         FreeStyleBuild secondBuild = build(project, Result.FAILURE);
-        assertEquals(secondBuild.getNumber(), gitSCM.getBuildData(secondBuild).lastBuild.getBuildNumber());
+        assertEquals(
+                secondBuild.getNumber(),
+                gitSCM.getBuildData(secondBuild).lastBuild.getBuildNumber());
         // buildData should mark this as built
-        assertEquals(conflictSha1, gitSCM.getBuildData(secondBuild).lastBuild.getMarked().getSha1String());
-        assertEquals(conflictSha1, gitSCM.getBuildData(secondBuild).lastBuild.getRevision().getSha1String());
+        assertEquals(
+                conflictSha1,
+                gitSCM.getBuildData(secondBuild).lastBuild.getMarked().getSha1String());
+        assertEquals(
+                conflictSha1,
+                gitSCM.getBuildData(secondBuild).lastBuild.getRevision().getSha1String());
 
         // Check to see that build data is not corrupted (JENKINS-44037)
-        assertEquals(firstBuild.getNumber(), gitSCM.getBuildData(firstBuild).lastBuild.getBuildNumber());
+        assertEquals(
+                firstBuild.getNumber(),
+                gitSCM.getBuildData(firstBuild).lastBuild.getBuildNumber());
         assertEquals(firstMarked, gitSCM.getBuildData(firstBuild).lastBuild.getMarked());
         assertEquals(firstRevision, gitSCM.getBuildData(firstBuild).lastBuild.getRevision());
     }
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(PreBuildMerge.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(PreBuildMerge.class).usingGetClass().verify();
     }
 
     @Override
     protected GitSCMExtension getExtension() {
-        return new PreBuildMerge(new UserMergeOptions("origin", "integration", "default",
-                MergeCommand.GitPluginFastForwardMode.FF));
+        return new PreBuildMerge(
+                new UserMergeOptions("origin", "integration", "default", MergeCommand.GitPluginFastForwardMode.FF));
     }
 
     private static File newFolder(File root, String... subDirs) throws IOException {
@@ -101,5 +115,4 @@ class PreBuildMergeTest extends GitSCMExtensionTest {
         }
         return result;
     }
-
 }

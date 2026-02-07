@@ -7,8 +7,6 @@ class GitLFSPullTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(GitLFSPull.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(GitLFSPull.class).usingGetClass().verify();
     }
 }

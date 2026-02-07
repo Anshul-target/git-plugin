@@ -1,20 +1,19 @@
 package org.jenkinsci.plugins.gittagmessage;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import hudson.model.Job;
 import hudson.model.Queue;
 import hudson.model.Run;
 import hudson.plugins.git.GitSCM;
 import hudson.plugins.git.util.BuildData;
 import hudson.plugins.git.util.GitUtilsTest;
+import java.io.File;
 import jenkins.model.ParameterizedJobMixIn;
 import org.eclipse.jgit.util.SystemReader;
 import org.jenkinsci.plugins.gitclient.Git;
 import org.jenkinsci.plugins.gitclient.GitClient;
-
-import java.io.File;
 import org.junit.jupiter.api.AfterEach;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +21,8 @@ import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
-public abstract class AbstractGitTagMessageExtensionTest<J extends Job<J, R> & ParameterizedJobMixIn.ParameterizedJob<J, R>, R extends Run<J, R> & Queue.Executable> {
+public abstract class AbstractGitTagMessageExtensionTest<
+        J extends Job<J, R> & ParameterizedJobMixIn.ParameterizedJob<J, R>, R extends Run<J, R> & Queue.Executable> {
 
     protected JenkinsRule r;
 
@@ -37,7 +37,8 @@ public abstract class AbstractGitTagMessageExtensionTest<J extends Job<J, R> & P
      * @param useMostRecentTag true to use the most recent tag rather than the exact one.
      * @return A job configured with the test Git repo, given settings, and the Git Tag Message extension.
      */
-    protected abstract J configureGitTagMessageJob(String refSpec, String branchSpec, boolean useMostRecentTag) throws Exception;
+    protected abstract J configureGitTagMessageJob(String refSpec, String branchSpec, boolean useMostRecentTag)
+            throws Exception;
 
     /** @return A job configured with the test Git repo, default settings, and the Git Tag Message extension. */
     private J configureGitTagMessageJob() throws Exception {
@@ -52,7 +53,9 @@ public abstract class AbstractGitTagMessageExtensionTest<J extends Job<J, R> & P
         r = rule;
         SystemReader.getInstance().getUserConfig().clear();
         // Set up a temporary git repository for each test case
-        repo = Git.with(r.createTaskListener(), GitUtilsTest.getConfigNoSystemEnvsVars()).in(repoDir).getClient();
+        repo = Git.with(r.createTaskListener(), GitUtilsTest.getConfigNoSystemEnvsVars())
+                .in(repoDir)
+                .getClient();
         repo.init();
 
         GitSCM.ALLOW_LOCAL_CHECKOUT = true;
@@ -129,8 +132,7 @@ public abstract class AbstractGitTagMessageExtensionTest<J extends Job<J, R> & P
         repo.tag("gamma/1", "Gamma #1");
 
         // When a build is executed which is configured to only build beta/* tags
-        J job = configureGitTagMessageJob("+refs/tags/beta/*:refs/remotes/origin/tags/beta/*",
-                "*/tags/beta/*", false);
+        J job = configureGitTagMessageJob("+refs/tags/beta/*:refs/remotes/origin/tags/beta/*", "*/tags/beta/*", false);
         R run = buildJobAndAssertSuccess(job);
 
         // Then the selected tag info should be exported, even although it's not the latest tag
@@ -179,5 +181,4 @@ public abstract class AbstractGitTagMessageExtensionTest<J extends Job<J, R> & P
         assertNotNull(build.getAction(BuildData.class));
         return build;
     }
-
 }

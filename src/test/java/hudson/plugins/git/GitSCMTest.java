@@ -1,5 +1,15 @@
 package hudson.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.jvnet.hudson.test.LogRecorder.recorded;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.CredentialsScope;
 import com.cloudbees.plugins.credentials.CredentialsStore;
@@ -8,9 +18,6 @@ import com.cloudbees.plugins.credentials.common.StandardCredentials;
 import com.cloudbees.plugins.credentials.common.StandardUsernameCredentials;
 import com.cloudbees.plugins.credentials.domains.Domain;
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl;
-import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
-import org.htmlunit.html.HtmlPage;
-
 import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.Functions;
@@ -54,33 +61,6 @@ import hudson.tools.ToolLocationNodeProperty;
 import hudson.util.LogTaskListener;
 import hudson.util.RingBufferLogHandler;
 import hudson.util.StreamTaskListener;
-
-import org.apache.commons.io.FileUtils;
-import org.eclipse.jgit.lib.Constants;
-import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.lib.PersonIdent;
-import org.eclipse.jgit.lib.Ref;
-import org.eclipse.jgit.util.SystemReader;
-import org.jenkinsci.plugins.tokenmacro.TokenMacro;
-import org.jenkinsci.plugins.gitclient.*;
-import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
-import org.jenkinsci.plugins.workflow.job.WorkflowJob;
-import org.jenkinsci.plugins.workflow.job.WorkflowRun;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
-import org.jvnet.hudson.test.LogRecorder;
-import org.jvnet.hudson.test.MockAuthorizationStrategy;
-import org.jvnet.hudson.test.TestExtension;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.jvnet.hudson.test.LogRecorder.recorded;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.ObjectStreamException;
@@ -94,23 +74,36 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
-import org.eclipse.jgit.transport.RemoteConfig;
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
-import org.jvnet.hudson.test.Issue;
-import org.jvnet.hudson.test.JenkinsRule;
-
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-
-import org.mockito.Mockito;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-
 import jenkins.model.Jenkins;
 import jenkins.plugins.git.CliGitCommand;
 import jenkins.plugins.git.GitSampleRepoRule;
+import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
+import org.apache.commons.io.FileUtils;
+import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.PersonIdent;
+import org.eclipse.jgit.lib.Ref;
+import org.eclipse.jgit.transport.RemoteConfig;
+import org.eclipse.jgit.util.SystemReader;
+import org.htmlunit.html.HtmlPage;
+import org.jenkinsci.plugins.gitclient.*;
+import org.jenkinsci.plugins.tokenmacro.TokenMacro;
+import org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition;
+import org.jenkinsci.plugins.workflow.job.WorkflowJob;
+import org.jenkinsci.plugins.workflow.job.WorkflowRun;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.jvnet.hudson.test.Issue;
+import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.LogRecorder;
+import org.jvnet.hudson.test.MockAuthorizationStrategy;
+import org.jvnet.hudson.test.TestExtension;
+import org.mockito.Mockito;
 
 /**
  * Tests for {@link GitSCM}.
@@ -149,13 +142,12 @@ class GitSCMTest extends AbstractGitTestCase {
     @BeforeEach
     void beforeEach(GitSampleRepoRule repo) throws Exception {
         secondRepo = repo;
-        SystemCredentialsProvider.getInstance().setDomainCredentialsMap(
-                Collections.singletonMap(Domain.global(), Collections.emptyList()));
+        SystemCredentialsProvider.getInstance()
+                .setDomainCredentialsMap(Collections.singletonMap(Domain.global(), Collections.emptyList()));
         for (CredentialsStore s : CredentialsProvider.lookupStores(Jenkins.get())) {
             if (s.getProvider() instanceof SystemCredentialsProvider.ProviderImpl) {
                 store = s;
                 break;
-
             }
         }
         assertThat("The system credentials provider is enabled", store, notNullValue());
@@ -184,9 +176,10 @@ class GitSCMTest extends AbstractGitTestCase {
         }
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         FreeStyleProject project = setupSimpleProject("master");
-        List<UserRemoteConfig> remoteConfigs = GitSCM.createRepoList("https://github.com/jenkinsci/git-plugin", "github");
-        project.setScm(new GitSCM(remoteConfigs,
-                Collections.singletonList(new BranchSpec("master")), false, null, null, null, null));
+        List<UserRemoteConfig> remoteConfigs =
+                GitSCM.createRepoList("https://github.com/jenkinsci/git-plugin", "github");
+        project.setScm(new GitSCM(
+                remoteConfigs, Collections.singletonList(new BranchSpec("master")), false, null, null, null, null));
 
         GitSCM scm = (GitSCM) project.getScm();
         final DescriptorImpl descriptor = scm.getDescriptor();
@@ -231,13 +224,18 @@ class GitSCMTest extends AbstractGitTestCase {
         final String MANAGER = "manager";
         r.jenkins.setSecurityRealm(r.createDummySecurityRealm());
         r.jenkins.setAuthorizationStrategy(new MockAuthorizationStrategy()
-                                                   // Read access
-                                                   .grant(Jenkins.READ).everywhere().to(USER)
+                // Read access
+                .grant(Jenkins.READ)
+                .everywhere()
+                .to(USER)
 
-                                                   // Read and Manage
-                                                   .grant(Jenkins.READ).everywhere().to(MANAGER)
-                                                   .grant(Jenkins.MANAGE).everywhere().to(MANAGER)
-        );
+                // Read and Manage
+                .grant(Jenkins.READ)
+                .everywhere()
+                .to(MANAGER)
+                .grant(Jenkins.MANAGE)
+                .everywhere()
+                .to(MANAGER));
 
         try (ACLContext c = ACL.as(User.getById(USER, true))) {
             Collection<Descriptor> descriptors = Functions.getSortedDescriptorsForGlobalConfigUnclassified();
@@ -245,8 +243,9 @@ class GitSCMTest extends AbstractGitTestCase {
         }
         try (ACLContext c = ACL.as(User.getById(MANAGER, true))) {
             Collection<Descriptor> descriptors = Functions.getSortedDescriptorsForGlobalConfigUnclassified();
-            Optional<Descriptor> found =
-                    descriptors.stream().filter(descriptor -> descriptor instanceof GitSCM.DescriptorImpl).findFirst();
+            Optional<Descriptor> found = descriptors.stream()
+                    .filter(descriptor -> descriptor instanceof GitSCM.DescriptorImpl)
+                    .findFirst();
             assertTrue(found.isPresent(), "Global configuration should be accessible to MANAGE users");
         }
     }
@@ -309,7 +308,7 @@ class GitSCMTest extends AbstractGitTestCase {
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(1, culprits.size(), "The build should have only one culprit");
@@ -323,7 +322,7 @@ class GitSCMTest extends AbstractGitTestCase {
     @Issue("JENKINS-56176")
     void testBasicRemotePoll() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-//        FreeStyleProject project = setupProject("master", true, false);
+        //        FreeStyleProject project = setupProject("master", true, false);
         FreeStyleProject project = setupProject("master", false, null, null, null, true, null);
         // create initial commit and then run the build against it:
         final String commitFile1 = "commitFile1";
@@ -352,7 +351,8 @@ class GitSCMTest extends AbstractGitTestCase {
     @Test
     void testBranchSpecWithRemotesMaster() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-        FreeStyleProject projectMasterBranch = setupProject("remotes/origin/master", false, null, null, null, true, null);
+        FreeStyleProject projectMasterBranch =
+                setupProject("remotes/origin/master", false, null, null, null, true, null);
         // create initial commit and build
         final String commitFile1 = "commitFile1";
         commit(commitFile1, johnDoe, "Commit number 1");
@@ -372,19 +372,22 @@ class GitSCMTest extends AbstractGitTestCase {
     void testSpecificRefspecs() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         List<UserRemoteConfig> repos = new ArrayList<>();
-        repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
+        repos.add(new UserRemoteConfig(
+                testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
 
         /* Set CloneOption to honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         CloneOption cloneOptionMaster = new CloneOption(false, null, null);
         cloneOptionMaster.setHonorRefspec(true);
-        ((GitSCM)projectWithMaster.getScm()).getExtensions().add(cloneOptionMaster);
+        ((GitSCM) projectWithMaster.getScm()).getExtensions().add(cloneOptionMaster);
 
         /* Set CloneOption to honor refspec on initial clone */
-        FreeStyleProject projectWithFoo = setupProject(repos, Collections.singletonList(new BranchSpec("foo")), null, false, null);
+        FreeStyleProject projectWithFoo =
+                setupProject(repos, Collections.singletonList(new BranchSpec("foo")), null, false, null);
         CloneOption cloneOptionFoo = new CloneOption(false, null, null);
         cloneOptionFoo.setHonorRefspec(true);
-        ((GitSCM)projectWithMaster.getScm()).getExtensions().add(cloneOptionFoo);
+        ((GitSCM) projectWithMaster.getScm()).getExtensions().add(cloneOptionFoo);
 
         // create initial commit
         final String commitFile1 = "commitFile1";
@@ -405,10 +408,12 @@ class GitSCMTest extends AbstractGitTestCase {
     void testAvoidRedundantFetch() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         List<UserRemoteConfig> repos = new ArrayList<>();
-        repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/*:refs/remotes/*", null));
+        repos.add(new UserRemoteConfig(
+                testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/*:refs/remotes/*", null));
 
         /* Without honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         if (random.nextBoolean()) {
             /* Randomly enable shallow clone, should not alter test assertions */
             CloneOption cloneOptionMaster = new CloneOption(false, null, null);
@@ -436,10 +441,12 @@ class GitSCMTest extends AbstractGitTestCase {
     void testAvoidRedundantFetchWithoutHonorRefSpec() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         List<UserRemoteConfig> repos = new ArrayList<>();
-        repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
+        repos.add(new UserRemoteConfig(
+                testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
 
         /* Without honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         if (random.nextBoolean()) {
             /* Randomly enable shallow clone, should not alter test assertions */
             CloneOption cloneOptionMaster = new CloneOption(false, null, null);
@@ -485,10 +492,11 @@ class GitSCMTest extends AbstractGitTestCase {
         repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", refSpec, null));
 
         /* With honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         CloneOption cloneOptionMaster = new CloneOption(false, null, null);
         cloneOptionMaster.setHonorRefspec(true);
-        ((GitSCM)projectWithMaster.getScm()).getExtensions().add(cloneOptionMaster);
+        ((GitSCM) projectWithMaster.getScm()).getExtensions().add(cloneOptionMaster);
 
         // create initial commit
         final String commitFile1 = "commitFile1";
@@ -507,8 +515,14 @@ class GitSCMTest extends AbstractGitTestCase {
         final List<String> buildLog = build.getLog(50);
         assertThat("master branch was fetched: " + buildLog, fetchHeadContents, not(containsString("branch 'master'")));
         assertThat("foo branch was not fetched: " + buildLog, fetchHeadContents, containsString("branch 'foo'"));
-        assertThat("master branch SHA1 '" + commitFile1SHA1a + "' fetched " + buildLog, fetchHeadContents, not(containsString(commitFile1SHA1a)));
-        assertThat("foo branch SHA1 '" + commitFile1SHA1b + "' was not fetched " + buildLog, fetchHeadContents, containsString(commitFile1SHA1b));
+        assertThat(
+                "master branch SHA1 '" + commitFile1SHA1a + "' fetched " + buildLog,
+                fetchHeadContents,
+                not(containsString(commitFile1SHA1a)));
+        assertThat(
+                "foo branch SHA1 '" + commitFile1SHA1b + "' was not fetched " + buildLog,
+                fetchHeadContents,
+                containsString(commitFile1SHA1b));
         assertRedundantFetchIsSkipped(build, refSpec);
 
         assertThat(build.getResult(), is(Result.FAILURE));
@@ -523,7 +537,8 @@ class GitSCMTest extends AbstractGitTestCase {
         repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", nullRefspec, null));
 
         /* Without honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         if (random.nextBoolean()) {
             /* Randomly enable shallow clone, should not alter test assertions */
             CloneOption cloneOptionMaster = new CloneOption(false, null, null);
@@ -558,7 +573,8 @@ class GitSCMTest extends AbstractGitTestCase {
         repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", refspec, null));
 
         /* Without honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         if (random.nextBoolean()) {
             /* Randomly enable shallow clone, should not alter test assertions */
             CloneOption cloneOptionMaster = new CloneOption(false, null, null);
@@ -581,9 +597,9 @@ class GitSCMTest extends AbstractGitTestCase {
     }
 
     /*
-    * When "Preserve second fetch during checkout" is checked in during configuring Jenkins,
-    * the second fetch should be retained
-    */
+     * When "Preserve second fetch during checkout" is checked in during configuring Jenkins,
+     * the second fetch should be retained
+     */
     @Test
     @Issue("JENKINS-49757")
     void testRetainRedundantFetchIfSecondFetchIsAllowed() throws Exception {
@@ -593,7 +609,8 @@ class GitSCMTest extends AbstractGitTestCase {
         repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", refspec, null));
 
         /* Without honor refspec on initial clone */
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
 
         GitSCM scm = (GitSCM) projectWithMaster.getScm();
         final DescriptorImpl descriptor = scm.getDescriptor();
@@ -628,12 +645,15 @@ class GitSCMTest extends AbstractGitTestCase {
     }
 
     // Checks if the second fetch is being avoided
-    private void assertRedundantFetchCount(FreeStyleBuild build, String refSpec, int expectedFetchCount) throws IOException {
+    private void assertRedundantFetchCount(FreeStyleBuild build, String refSpec, int expectedFetchCount)
+            throws IOException {
         List<String> values = build.getLog(Integer.MAX_VALUE);
 
-        //String fetchArg = " > git fetch --tags --force --progress -- " + testRepo.gitDir.getAbsolutePath() + argRefSpec + " # timeout=10";
+        // String fetchArg = " > git fetch --tags --force --progress -- " + testRepo.gitDir.getAbsolutePath() +
+        // argRefSpec + " # timeout=10";
         Pattern fetchPattern = Pattern.compile(".* git.* fetch .*");
-        List<String> fetchCommands = values.stream().filter(fetchPattern.asPredicate()).collect(Collectors.toList());
+        List<String> fetchCommands =
+                values.stream().filter(fetchPattern.asPredicate()).collect(Collectors.toList());
 
         // After the fix, git fetch is called exactly once
         assertThat("Fetch commands were: " + fetchCommands, fetchCommands, hasSize(expectedFetchCount));
@@ -644,7 +664,7 @@ class GitSCMTest extends AbstractGitTestCase {
         List<FilePath> files = build.getProject().getWorkspace().list();
         FilePath resultFile = null;
         for (FilePath s : files) {
-            if(s.getName().equals(".git")) {
+            if (s.getName().equals(".git")) {
                 resultFile = s.child("FETCH_HEAD");
             }
         }
@@ -664,9 +684,12 @@ class GitSCMTest extends AbstractGitTestCase {
     void testSpecificRefspecsWithoutCloneOption() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         List<UserRemoteConfig> repos = new ArrayList<>();
-        repos.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
-        FreeStyleProject projectWithMaster = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
-        FreeStyleProject projectWithFoo = setupProject(repos, Collections.singletonList(new BranchSpec("foo")), null, false, null);
+        repos.add(new UserRemoteConfig(
+                testRepo.gitDir.getAbsolutePath(), "origin", "+refs/heads/foo:refs/remotes/foo", null));
+        FreeStyleProject projectWithMaster =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject projectWithFoo =
+                setupProject(repos, Collections.singletonList(new BranchSpec("foo")), null, false, null);
 
         // create initial commit
         final String commitFile1 = "commitFile1";
@@ -688,18 +711,24 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     @Issue("JENKINS-38608")
-    void testAddFirstRepositoryWithNullRepoURL() throws Exception{
+    void testAddFirstRepositoryWithNullRepoURL() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         List<UserRemoteConfig> repos = new ArrayList<>();
         repos.add(new UserRemoteConfig(null, null, null, null));
-        FreeStyleProject project = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject project =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         FreeStyleBuild build = build(project, Result.FAILURE);
         // Before JENKINS-38608 fix
-        assertThat("Build log reports 'Null value not allowed'",
-                   build.getLog(175), not(hasItem("Null value not allowed as an environment variable: GIT_URL")));
+        assertThat(
+                "Build log reports 'Null value not allowed'",
+                build.getLog(175),
+                not(hasItem("Null value not allowed as an environment variable: GIT_URL")));
         // After JENKINS-38608 fix
-        assertThat("Build log did not report empty string in job definition",
-                   build.getLog(175), hasItem("FATAL: Git repository URL 1 is an empty string in job definition. Checkout requires a valid repository URL"));
+        assertThat(
+                "Build log did not report empty string in job definition",
+                build.getLog(175),
+                hasItem(
+                        "FATAL: Git repository URL 1 is an empty string in job definition. Checkout requires a valid repository URL"));
     }
 
     /**
@@ -711,36 +740,43 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     @Issue("JENKINS-38608")
-    void testAddSecondRepositoryWithNullRepoURL() throws Exception{
+    void testAddSecondRepositoryWithNullRepoURL() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         String repoURL = "https://example.com/non-empty/repo/url";
         List<UserRemoteConfig> repos = new ArrayList<>();
         repos.add(new UserRemoteConfig(repoURL, null, null, null));
         repos.add(new UserRemoteConfig(null, null, null, null));
-        FreeStyleProject project = setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
+        FreeStyleProject project =
+                setupProject(repos, Collections.singletonList(new BranchSpec("master")), null, false, null);
         FreeStyleBuild build = build(project, Result.FAILURE);
         // Before JENKINS-38608 fix
-        assertThat("Build log reports 'Null value not allowed'",
-                   build.getLog(175), not(hasItem("Null value not allowed as an environment variable: GIT_URL_2")));
+        assertThat(
+                "Build log reports 'Null value not allowed'",
+                build.getLog(175),
+                not(hasItem("Null value not allowed as an environment variable: GIT_URL_2")));
         // After JENKINS-38608 fix
-        assertThat("Build log did not report empty string in job definition for URL 2",
-                   build.getLog(175), hasItem("FATAL: Git repository URL 2 is an empty string in job definition. Checkout requires a valid repository URL"));
+        assertThat(
+                "Build log did not report empty string in job definition for URL 2",
+                build.getLog(175),
+                hasItem(
+                        "FATAL: Git repository URL 2 is an empty string in job definition. Checkout requires a valid repository URL"));
     }
 
     @Test
     void testBranchSpecWithRemotesHierarchical() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-      FreeStyleProject projectMasterBranch = setupProject("master", false, null, null, null, true, null);
-      FreeStyleProject projectHierarchicalBranch = setupProject("remotes/origin/rel-1/xy", false, null, null, null, true, null);
-      // create initial commit
-      final String commitFile1 = "commitFile1";
-      commit(commitFile1, johnDoe, "Commit number 1");
-      // create hierarchical branch, delete master branch, and build
-      git.branch("rel-1/xy");
-      git.checkout("rel-1/xy");
-      git.deleteBranch("master");
-      build(projectMasterBranch, Result.FAILURE);
-      build(projectHierarchicalBranch, Result.SUCCESS, commitFile1);
+        FreeStyleProject projectMasterBranch = setupProject("master", false, null, null, null, true, null);
+        FreeStyleProject projectHierarchicalBranch =
+                setupProject("remotes/origin/rel-1/xy", false, null, null, null, true, null);
+        // create initial commit
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        // create hierarchical branch, delete master branch, and build
+        git.branch("rel-1/xy");
+        git.checkout("rel-1/xy");
+        git.deleteBranch("master");
+        build(projectMasterBranch, Result.FAILURE);
+        build(projectHierarchicalBranch, Result.SUCCESS, commitFile1);
     }
 
     @Test
@@ -752,7 +788,7 @@ class GitSCMTest extends AbstractGitTestCase {
         commit(commitFile1, johnDoe, "Commit number 1 will be tagged with path/tag");
         testRepo.git.tag("path/tag", "tag with a slash in the tag name");
         build(projectMasterBranch, Result.SUCCESS, commitFile1);
-      }
+    }
 
     @Test
     void testBasicIncludedRegion() throws Exception {
@@ -768,17 +804,19 @@ class GitSCMTest extends AbstractGitTestCase {
 
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling detected commit2 change, which should not have been included");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling detected commit2 change, which should not have been included");
 
         final String commitFile3 = "commitFile3";
         commit(commitFile3, johnDoe, "Commit number 3");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit3 change");
 
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2, commitFile3);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(2, culprits.size(), "The build should have two culprit");
-        
+
         PersonIdent[] expected = {johnDoe, janeDoe};
         assertCulprits("jane doe and john doe should be the culprits", culprits, expected);
 
@@ -821,7 +859,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return false, because our merge commit falls within the excluded region.
-        assertFalse(project.poll(listener).hasChanges(),
+        assertFalse(
+                project.poll(listener).hasChanges(),
                 "Polling should report no changes, because they are in the excluded region.");
     }
 
@@ -858,7 +897,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return false, because our merge commit falls within the excluded directory.
-        assertFalse(project.poll(listener).hasChanges(),
+        assertFalse(
+                project.poll(listener).hasChanges(),
                 "Polling should see no changes, because they are in the excluded directory.");
     }
 
@@ -887,7 +927,10 @@ class GitSCMTest extends AbstractGitTestCase {
 
         testRepo.git.checkoutBranch(branchToMerge, "HEAD~");
         final String fileToMerge = "fileToMerge.included";
-        commit(fileToMerge, johnDoe, "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
+        commit(
+                fileToMerge,
+                johnDoe,
+                "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
 
         ObjectId branchSHA = git.revParse("HEAD");
         testRepo.git.checkoutBranch("master", "refs/heads/master");
@@ -896,7 +939,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return true, because our commit falls within the included region.
-        assertTrue(project.poll(listener).hasChanges(),
+        assertTrue(
+                project.poll(listener).hasChanges(),
                 "Polling should report changes, because they fall within the included region.");
     }
 
@@ -925,7 +969,10 @@ class GitSCMTest extends AbstractGitTestCase {
 
         testRepo.git.checkoutBranch(branchToMerge, "HEAD~");
         final String fileToMerge = "included/should-be-processed";
-        commit(fileToMerge, johnDoe, "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
+        commit(
+                fileToMerge,
+                johnDoe,
+                "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
 
         ObjectId branchSHA = git.revParse("HEAD");
         testRepo.git.checkoutBranch("master", "refs/heads/master");
@@ -935,7 +982,8 @@ class GitSCMTest extends AbstractGitTestCase {
 
         // When this test passes, project.poll(listener).hasChanges()) should return
         // true, because our commit falls within the included region.
-        assertTrue(project.poll(listener).hasChanges(),
+        assertTrue(
+                project.poll(listener).hasChanges(),
                 "Polling should report changes, because they are in the included directory.");
     }
 
@@ -973,7 +1021,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return false, because our commit falls outside the included region.
-        assertFalse(project.poll(listener).hasChanges(),
+        assertFalse(
+                project.poll(listener).hasChanges(),
                 "Polling should ignore the change, because it falls outside the included region.");
     }
 
@@ -1011,7 +1060,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return false, because our commit falls outside of the included directory
-        assertFalse(project.poll(listener).hasChanges(),
+        assertFalse(
+                project.poll(listener).hasChanges(),
                 "Polling should ignore the change, because it falls outside the included directory.");
     }
 
@@ -1041,7 +1091,10 @@ class GitSCMTest extends AbstractGitTestCase {
 
         testRepo.git.checkoutBranch(branchToMerge, "HEAD~");
         final String fileToMerge = "fileToMerge.should-be-processed";
-        commit(fileToMerge, johnDoe, "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
+        commit(
+                fileToMerge,
+                johnDoe,
+                "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
 
         ObjectId branchSHA = git.revParse("HEAD");
         testRepo.git.checkoutBranch("master", "refs/heads/master");
@@ -1050,7 +1103,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return true, because our commit falls outside of the excluded region
-        assertTrue(project.poll(listener).hasChanges(),
+        assertTrue(
+                project.poll(listener).hasChanges(),
                 "Polling should process the change, because it falls outside the excluded region.");
     }
 
@@ -1081,7 +1135,10 @@ class GitSCMTest extends AbstractGitTestCase {
         testRepo.git.checkoutBranch(branchToMerge, "HEAD~");
         // Create this new file outside of our excluded directory
         final String fileToMerge = "directory-to-include/file-should-be-processed";
-        commit(fileToMerge, johnDoe, "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
+        commit(
+                fileToMerge,
+                johnDoe,
+                "Commit should be noticed and processed as a change: " + fileToMerge + " to " + branchToMerge);
 
         ObjectId branchSHA = git.revParse("HEAD");
         testRepo.git.checkoutBranch("master", "refs/heads/master");
@@ -1090,7 +1147,8 @@ class GitSCMTest extends AbstractGitTestCase {
         mergeCommand.execute();
 
         // Should return true, because our commit falls outside of the excluded directory
-        assertTrue(project.poll(listener).hasChanges(),
+        assertTrue(
+                project.poll(listener).hasChanges(),
                 "SCM polling should process the change, because it falls outside the excluded directory.");
     }
 
@@ -1108,21 +1166,22 @@ class GitSCMTest extends AbstractGitTestCase {
 
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling detected commit2 change, which should not have been included");
-        
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling detected commit2 change, which should not have been included");
 
         final String commitFile3 = "commitFile3";
         commit(commitFile3, johnDoe, "Commit number 3");
-        
+
         final String commitFile4 = "commitFile4";
         commit(commitFile4, janeDoe, "Commit number 4");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit3 change");
 
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2, commitFile3);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(2, culprits.size(), "The build should have two culprit");
-        
+
         PersonIdent[] expected = {johnDoe, janeDoe};
         assertCulprits("jane doe and john doe should be the culprits", culprits, expected);
 
@@ -1146,12 +1205,14 @@ class GitSCMTest extends AbstractGitTestCase {
 
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling detected commit2 change, which should have been excluded");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling detected commit2 change, which should have been excluded");
 
         final String commitFile3 = "commitFile3";
         commit(commitFile3, johnDoe, "Commit number 3");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit3 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2, commitFile3);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(2, culprits.size(), "The build should have two culprit");
@@ -1179,8 +1240,8 @@ class GitSCMTest extends AbstractGitTestCase {
     @Test
     void testCleanBeforeCheckout() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-    	FreeStyleProject p = setupProject("master", false, null, null, "Jane Doe", null);
-        ((GitSCM)p.getScm()).getExtensions().add(new CleanBeforeCheckout());
+        FreeStyleProject p = setupProject("master", false, null, null, "Jane Doe", null);
+        ((GitSCM) p.getScm()).getExtensions().add(new CleanBeforeCheckout());
 
         /* First build should not clean, since initial clone is always clean */
         final String commitFile1 = "commitFile1";
@@ -1229,13 +1290,19 @@ class GitSCMTest extends AbstractGitTestCase {
         build(clientProject, Result.SUCCESS, initialCommitFile);
         build(serverProject, Result.SUCCESS, initialCommitFile);
 
-        assertFalse(clientProject.poll(listener).hasChanges(), "scm polling should not detect any more changes after initial build");
-        assertFalse(serverProject.poll(listener).hasChanges(), "scm polling should not detect any more changes after initial build");
+        assertFalse(
+                clientProject.poll(listener).hasChanges(),
+                "scm polling should not detect any more changes after initial build");
+        assertFalse(
+                serverProject.poll(listener).hasChanges(),
+                "scm polling should not detect any more changes after initial build");
 
         // Got commits on serverFile, so only server project should build.
         commit("myserverFile", johnDoe, "commit first server file");
 
-        assertFalse(clientProject.poll(listener).hasChanges(), "scm polling should not detect any changes in client project");
+        assertFalse(
+                clientProject.poll(listener).hasChanges(),
+                "scm polling should not detect any changes in client project");
         assertTrue(serverProject.poll(listener).hasChanges(), "scm polling did not detect changes in server project");
 
         // Got commits on both client and serverFile, so both projects should build.
@@ -1336,11 +1403,13 @@ class GitSCMTest extends AbstractGitTestCase {
 
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling detected commit2 change, which should have been excluded");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling detected commit2 change, which should have been excluded");
         final String commitFile3 = "commitFile3";
         commit(commitFile3, johnDoe, "Commit number 3");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit3 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2, commitFile3);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(2, culprits.size(), "The build should have two culprit");
@@ -1352,14 +1421,13 @@ class GitSCMTest extends AbstractGitTestCase {
         assertTrue(build2.getWorkspace().child(commitFile3).exists());
         r.assertBuildStatusSuccess(build2);
         assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after build");
-
     }
 
     @Test
     void testBasicInSubdir() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         FreeStyleProject project = setupSimpleProject("master");
-        ((GitSCM)project.getScm()).getExtensions().add(new RelativeTargetDirectory("subdir"));
+        ((GitSCM) project.getScm()).getExtensions().add(new RelativeTargetDirectory("subdir"));
 
         // create initial commit and then run the build against it:
         final String commitFile1 = "commitFile1";
@@ -1371,14 +1439,17 @@ class GitSCMTest extends AbstractGitTestCase {
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
-        final FreeStyleBuild build2 = build(project, "subdir", Result.SUCCESS,
-                                            commitFile2);
+        // ... and build it...
+        final FreeStyleBuild build2 = build(project, "subdir", Result.SUCCESS, commitFile2);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(1, culprits.size(), "The build should have only one culprit");
         assertEquals(janeDoe.getName(), culprits.iterator().next().getFullName(), "");
-        assertTrue(build2.getWorkspace().child("subdir").exists(), "The workspace should have a 'subdir' subdirectory, but does not.");
-        assertTrue(build2.getWorkspace().child("subdir").child(commitFile2).exists(), "The 'subdir' subdirectory should contain commitFile2, but does not.");
+        assertTrue(
+                build2.getWorkspace().child("subdir").exists(),
+                "The workspace should have a 'subdir' subdirectory, but does not.");
+        assertTrue(
+                build2.getWorkspace().child("subdir").child(commitFile2).exists(),
+                "The 'subdir' subdirectory should contain commitFile2, but does not.");
         r.assertBuildStatusSuccess(build2);
         assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after build");
     }
@@ -1403,7 +1474,7 @@ class GitSCMTest extends AbstractGitTestCase {
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(1, culprits.size(), "The build should have only one culprit");
@@ -1437,8 +1508,10 @@ class GitSCMTest extends AbstractGitTestCase {
         final Set<User> secondCulprits = secondBuild.getCulprits();
 
         assertEquals(1, secondCulprits.size(), "The build should have only one culprit");
-        assertEquals(janeDoe.getName(),
-                     secondCulprits.iterator().next().getFullName(), "Did not get the committer as the change author with authorOrCommitter==false");
+        assertEquals(
+                janeDoe.getName(),
+                secondCulprits.iterator().next().getFullName(),
+                "Did not get the committer as the change author with authorOrCommitter==false");
     }
 
     @Test
@@ -1446,7 +1519,7 @@ class GitSCMTest extends AbstractGitTestCase {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         // Next, test with authorOrCommitter set to true and make sure we get the author.
         FreeStyleProject project = setupSimpleProject("master");
-        ((GitSCM)project.getScm()).getExtensions().add(new AuthorInChangelog());
+        ((GitSCM) project.getScm()).getExtensions().add(new AuthorInChangelog());
 
         // create initial commit and then run the build against it:
         final String commitFile1 = "commitFile1";
@@ -1466,8 +1539,10 @@ class GitSCMTest extends AbstractGitTestCase {
         final Set<User> secondCulprits = secondBuild.getCulprits();
 
         assertEquals(1, secondCulprits.size(), "The build should have only one culprit");
-        assertEquals(johnDoe.getName(),
-                secondCulprits.iterator().next().getFullName(), "Did not get the author as the change author with authorOrCommitter==true");
+        assertEquals(
+                johnDoe.getName(),
+                secondCulprits.iterator().next().getFullName(),
+                "Did not get the author as the change author with authorOrCommitter==true");
     }
 
     @Test
@@ -1480,12 +1555,14 @@ class GitSCMTest extends AbstractGitTestCase {
         commit(commitFile1, johnDoe, "Commit number 1");
         build(project, Result.SUCCESS, commitFile1);
 
-        //now create and checkout a new branch:
+        // now create and checkout a new branch:
         git.checkout(Constants.HEAD, "untracked");
-        //.. and commit to it:
+        // .. and commit to it:
         final String commitFile2 = "commitFile2";
         commit(commitFile2, johnDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect commit2 change because it is not in the branch we are tracking.");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling should not detect commit2 change because it is not in the branch we are tracking.");
     }
 
     private String checkoutString(FreeStyleProject project, String envVar) {
@@ -1530,7 +1607,9 @@ class GitSCMTest extends AbstractGitTestCase {
         String gitExe = scm.getGitExe(agent, TaskListener.NULL);
         assertEquals("/usr/bin/git", gitExe);
 
-        ToolLocationNodeProperty nodeGitLocation = new ToolLocationNodeProperty(new ToolLocationNodeProperty.ToolLocation(gitToolDescriptor, "Default", "C:\\Program Files\\Git\\bin\\git.exe"));
+        ToolLocationNodeProperty nodeGitLocation =
+                new ToolLocationNodeProperty(new ToolLocationNodeProperty.ToolLocation(
+                        gitToolDescriptor, "Default", "C:\\Program Files\\Git\\bin\\git.exe"));
         agent.setNodeProperties(Collections.singletonList(nodeGitLocation));
 
         gitExe = scm.getGitExe(agent, TaskListener.NULL);
@@ -1556,15 +1635,17 @@ class GitSCMTest extends AbstractGitTestCase {
         // actual data.
         build(project, Result.FAILURE); // fail, because there's nothing to be checked out here
 
-        //now create and checkout a new branch:
+        // now create and checkout a new branch:
         final String tmpBranch = "tmp";
         git.branch(tmpBranch);
         git.checkout(tmpBranch);
         // commit to it
         final String commitFile2 = "commitFile2";
         commit(commitFile2, johnDoe, "Commit number 2");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes since mytag is untouched right now");
-        build(project, Result.FAILURE);  // fail, because there's nothing to be checked out here
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling should not detect any more changes since mytag is untouched right now");
+        build(project, Result.FAILURE); // fail, because there's nothing to be checked out here
 
         // tag it, then delete the tmp branch
         git.tag(mytag, "mytag initial");
@@ -1575,7 +1656,8 @@ class GitSCMTest extends AbstractGitTestCase {
         // not part of "master"
         assertTrue(project.poll(listener).hasChanges(), "scm polling should detect commit2 change in 'mytag'");
         build(project, Result.SUCCESS, commitFile2);
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
+        assertFalse(
+                project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
 
         // now, create tmp branch again against mytag:
         git.checkout(mytag);
@@ -1583,9 +1665,12 @@ class GitSCMTest extends AbstractGitTestCase {
         // another commit:
         final String commitFile3 = "commitFile3";
         commit(commitFile3, johnDoe, "Commit number 3");
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes since mytag is untouched right now");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "scm polling should not detect any more changes since mytag is untouched right now");
 
-        // now we're going to force mytag to point to the new commit, if everything goes well, gitSCM should pick the change up:
+        // now we're going to force mytag to point to the new commit, if everything goes well, gitSCM should pick the
+        // change up:
         git.tag(mytag, "mytag moved");
         git.checkout("master");
         git.deleteBranch(tmpBranch);
@@ -1593,7 +1678,8 @@ class GitSCMTest extends AbstractGitTestCase {
         // at this point we're back on master, there are no other branches, "mytag" has been updated to a new commit:
         assertTrue(project.poll(listener).hasChanges(), "scm polling should detect commit3 change in 'mytag'");
         build(project, Result.SUCCESS, commitFile3);
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
+        assertFalse(
+                project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
     }
 
     /*
@@ -1619,7 +1705,8 @@ class GitSCMTest extends AbstractGitTestCase {
         commit(commitFile3, johnDoe, "Commit number 3");
         assertTrue(project.poll(listener).hasChanges(), "scm polling should detect changes in 'master' branch");
         build(project, Result.SUCCESS, commitFile1, commitFile2);
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
+        assertFalse(
+                project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
 
         // now jump back...
         git.checkout(fork);
@@ -1631,15 +1718,15 @@ class GitSCMTest extends AbstractGitTestCase {
         commit(forkFile2, johnDoe, "Fork commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling should detect changes in 'fork' branch");
         build(project, Result.SUCCESS, forkFile1, forkFile2);
-        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
+        assertFalse(
+                project.poll(listener).hasChanges(), "scm polling should not detect any more changes after last build");
     }
 
     @Test
     void testMultipleBranchesWithTags() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-        List<BranchSpec> branchSpecs = Arrays.asList(
-                new BranchSpec("refs/tags/v*"),
-                new BranchSpec("refs/remotes/origin/non-existent"));
+        List<BranchSpec> branchSpecs =
+                Arrays.asList(new BranchSpec("refs/tags/v*"), new BranchSpec("refs/remotes/origin/non-existent"));
         FreeStyleProject project = setupProject(branchSpecs, false, null, null, janeDoe.getName(), null, false, null);
 
         // create initial commit and then run the build against it:
@@ -1663,7 +1750,7 @@ class GitSCMTest extends AbstractGitTestCase {
         freeStyleBuild = build(project, Result.SUCCESS);
 
         ObjectId tag = git.revParse(Constants.R_TAGS + v1);
-        GitSCM scm = (GitSCM)project.getScm();
+        GitSCM scm = (GitSCM) project.getScm();
         BuildData buildData = scm.getBuildData(freeStyleBuild);
 
         assertEquals(tag, buildData.lastBuild.getSHA1(), "last build matches the v1 tag revision");
@@ -1684,9 +1771,10 @@ class GitSCMTest extends AbstractGitTestCase {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         File repo = secondRepo.getRoot();
         FilePath moduleWs = new FilePath(repo);
-        org.jenkinsci.plugins.gitclient.GitClient moduleRepo = Git.with(listener, new EnvVars()).in(repo).getClient();
+        org.jenkinsci.plugins.gitclient.GitClient moduleRepo =
+                Git.with(listener, new EnvVars()).in(repo).getClient();
 
-        {// first we create a Git repository with submodule
+        { // first we create a Git repository with submodule
             moduleRepo.init();
             moduleWs.child("a").touch(0);
             moduleRepo.add("a");
@@ -1701,32 +1789,31 @@ class GitSCMTest extends AbstractGitTestCase {
         FreeStyleProject d = createFreeStyleProject();
 
         u.setScm(new GitSCM(workDir.getPath()));
-        u.getPublishersList().add(new BuildTrigger(new hudson.plugins.parameterizedtrigger.BuildTriggerConfig(d.getName(), ResultCondition.SUCCESS,
-                new GitRevisionBuildParameters())));
+        u.getPublishersList()
+                .add(new BuildTrigger(new hudson.plugins.parameterizedtrigger.BuildTriggerConfig(
+                        d.getName(), ResultCondition.SUCCESS, new GitRevisionBuildParameters())));
 
         d.setScm(new GitSCM(workDir.getPath()));
         r.jenkins.rebuildDependencyGraph();
 
-
         FreeStyleBuild ub = r.buildAndAssertSuccess(u);
-        for  (int i=0; (d.getLastBuild()==null || d.getLastBuild().isBuilding()) && i<100; i++) // wait only up to 10 sec to avoid infinite loop
-            Thread.sleep(100);
+        for (int i = 0;
+                (d.getLastBuild() == null || d.getLastBuild().isBuilding()) && i < 100;
+                i++) // wait only up to 10 sec to avoid infinite loop
+        Thread.sleep(100);
 
         FreeStyleBuild db = d.getLastBuild();
-        assertNotNull(db,"downstream build didn't happen");
+        assertNotNull(db, "downstream build didn't happen");
 
         db = r.waitForCompletion(db);
         r.assertBuildStatusSuccess(db);
     }
 
     // eg: "jane doe and john doe should be the culprits", culprits, [johnDoe, janeDoe])
-    static public void assertCulprits(String assertMsg, Set<User> actual, PersonIdent[] expected)
-    {
-        List<String> fullNames =
-                actual.stream().map(User::getFullName).toList();
+    public static void assertCulprits(String assertMsg, Set<User> actual, PersonIdent[] expected) {
+        List<String> fullNames = actual.stream().map(User::getFullName).toList();
 
-        for(PersonIdent p : expected)
-        {
+        for (PersonIdent p : expected) {
             assertTrue(fullNames.contains(p.getName()), assertMsg);
         }
     }
@@ -1737,9 +1824,10 @@ class GitSCMTest extends AbstractGitTestCase {
         FreeStyleProject project = setupSimpleProject("master");
         store.addCredentials(Domain.global(), createCredential(CredentialsScope.GLOBAL, "github"));
         // setup global config
-        List<UserRemoteConfig> remoteConfigs = GitSCM.createRepoList("https://github.com/jenkinsci/git-plugin", "github");
-        project.setScm(new GitSCM(remoteConfigs,
-                Collections.singletonList(new BranchSpec("master")), false, null, null, null, null));
+        List<UserRemoteConfig> remoteConfigs =
+                GitSCM.createRepoList("https://github.com/jenkinsci/git-plugin", "github");
+        project.setScm(new GitSCM(
+                remoteConfigs, Collections.singletonList(new BranchSpec("master")), false, null, null, null, null));
 
         GitSCM scm = (GitSCM) project.getScm();
         final DescriptorImpl descriptor = scm.getDescriptor();
@@ -1766,9 +1854,7 @@ class GitSCMTest extends AbstractGitTestCase {
         build(project, Result.SUCCESS);
         logLines = project.getLastBuild().getLog(100);
         assertThat(logLines, not(hasItem("using credential github")));
-
     }
-
 
     @Test
     void testEmailCommitter() throws Exception {
@@ -1782,9 +1868,12 @@ class GitSCMTest extends AbstractGitTestCase {
         descriptor.setCreateAccountBasedOnEmail(true);
         assertTrue(scm.isCreateAccountBasedOnEmail(), "Create account based on e-mail not set");
 
-        assertFalse(scm.isUseExistingAccountWithSameEmail(), "Wrong initial value for use existing user if same e-mail already found");
+        assertFalse(
+                scm.isUseExistingAccountWithSameEmail(),
+                "Wrong initial value for use existing user if same e-mail already found");
         descriptor.setUseExistingAccountWithSameEmail(true);
-        assertTrue(scm.isUseExistingAccountWithSameEmail(), "Use existing user if same e-mail already found is not set");
+        assertTrue(
+                scm.isUseExistingAccountWithSameEmail(), "Use existing user if same e-mail already found is not set");
 
         // create initial commit and then run the build against it:
         final String commitFile1 = "commitFile1";
@@ -1798,7 +1887,7 @@ class GitSCMTest extends AbstractGitTestCase {
         final PersonIdent jeffDoe = new PersonIdent("Jeff Doe", "jeff@doe.com");
         commit(commitFile2, jeffDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
+        // ... and build it...
 
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2);
         final Set<User> culprits = build2.getCulprits();
@@ -1821,9 +1910,10 @@ class GitSCMTest extends AbstractGitTestCase {
         final String commitFile1 = "commitFile1";
         commit(commitFile1, johnDoe, "Commit number 1");
         project.setScm(new GitSCM(
-                ((GitSCM)project.getScm()).getUserRemoteConfigs(),
+                ((GitSCM) project.getScm()).getUserRemoteConfigs(),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null,
+                null,
+                null,
                 // configure GitSCM with the DisableRemotePoll extension to ensure that polling use the workspace
                 Collections.singletonList(new DisableRemotePoll())));
         FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
@@ -1839,10 +1929,13 @@ class GitSCMTest extends AbstractGitTestCase {
 
         // Make sure that polling returns BUILD_NOW and properly log the reason
         FilePath filePath = build1.getWorkspace();
-        assertThat(project.getScm().compareRemoteRevisionWith(project, new Launcher.LocalLauncher(taskListener), 
-                filePath, taskListener, null), is(PollingResult.BUILD_NOW));
-        assertTrue(pollLogHandler.getView().stream().anyMatch(m -> 
-                m.getMessage().contains("[poll] Working Directory does not exist")));
+        assertThat(
+                project.getScm()
+                        .compareRemoteRevisionWith(
+                                project, new Launcher.LocalLauncher(taskListener), filePath, taskListener, null),
+                is(PollingResult.BUILD_NOW));
+        assertTrue(pollLogHandler.getView().stream()
+                .anyMatch(m -> m.getMessage().contains("[poll] Working Directory does not exist")));
     }
 
     @Disabled("consistently fails, needs more analysis")
@@ -1857,10 +1950,7 @@ class GitSCMTest extends AbstractGitTestCase {
         remotes.addAll(secondTestRepo.remoteConfigs());
 
         project.setScm(new GitSCM(
-                remotes,
-                Collections.singletonList(new BranchSpec("master")),
-                null, null,
-                Collections.emptyList()));
+                remotes, Collections.singletonList(new BranchSpec("master")), null, null, Collections.emptyList()));
 
         // create initial commit and then run the build against it:
         final String commitFile1 = "commitFile1";
@@ -1871,13 +1961,15 @@ class GitSCMTest extends AbstractGitTestCase {
         SCMRevisionState baseline = project.poll(listener).baseline;
         Change change = project.poll(listener).change;
         SCMRevisionState remote = project.poll(listener).remote;
-        String assertionMessage = MessageFormat.format("polling incorrectly detected change after build. Baseline: {0}, Change: {1}, Remote: {2}", baseline, change, remote);
+        String assertionMessage = MessageFormat.format(
+                "polling incorrectly detected change after build. Baseline: {0}, Change: {1}, Remote: {2}",
+                baseline, change, remote);
         assertFalse(project.poll(listener).hasChanges(), assertionMessage);
 
         final String commitFile2 = "commitFile2";
         secondTestRepo.commit(commitFile2, janeDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2);
         assertTrue(build2.getWorkspace().child(commitFile2).exists());
         r.assertBuildStatusSuccess(build2);
@@ -1897,10 +1989,7 @@ class GitSCMTest extends AbstractGitTestCase {
         commit(commitFile1, johnDoe, "Commit number 1");
 
         project.setScm(new GitSCM(
-                remotes,
-                Collections.singletonList(new BranchSpec(branchName)),
-                null, null,
-                Collections.emptyList()));
+                remotes, Collections.singletonList(new BranchSpec(branchName)), null, null, Collections.emptyList()));
 
         final FreeStyleBuild build = build(project, Result.SUCCESS, commitFile1);
         r.assertBuildStatusSuccess(build);
@@ -1936,14 +2025,18 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM gitSCM = new GitSCM(
                 remotes,
                 Collections.singletonList(new BranchSpec("origin/master")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(gitSCM);
 
         /* Check that polling would force build through
          * compareRemoteRevisionWith by detecting no last build */
         FilePath filePath = new FilePath(new File("."));
-        assertThat(gitSCM.compareRemoteRevisionWith(project, new Launcher.LocalLauncher(listener), filePath, listener, null), is(PollingResult.BUILD_NOW));
+        assertThat(
+                gitSCM.compareRemoteRevisionWith(
+                        project, new Launcher.LocalLauncher(listener), filePath, listener, null),
+                is(PollingResult.BUILD_NOW));
 
         commit("commitFile1", johnDoe, "Commit number 1");
         FreeStyleBuild build = build(project, Result.SUCCESS, "commitFile1");
@@ -1954,10 +2047,12 @@ class GitSCMTest extends AbstractGitTestCase {
             git.fetch_().from(remoteConfig.getURIs().get(0), remoteConfig.getFetchRefSpecs());
         }
         BuildChooser buildChooser = gitSCM.getBuildChooser();
-        Collection<Revision> candidateRevisions = buildChooser.getCandidateRevisions(false, "origin/master", git, listener, project.getLastBuild().getAction(BuildData.class), null);
+        Collection<Revision> candidateRevisions = buildChooser.getCandidateRevisions(
+                false, "origin/master", git, listener, project.getLastBuild().getAction(BuildData.class), null);
         assertEquals(1, candidateRevisions.size());
         gitSCM.setBuildChooser(buildChooser); // Should be a no-op
-        Collection<Revision> candidateRevisions2 = buildChooser.getCandidateRevisions(false, "origin/master", git, listener, project.getLastBuild().getAction(BuildData.class), null);
+        Collection<Revision> candidateRevisions2 = buildChooser.getCandidateRevisions(
+                false, "origin/master", git, listener, project.getLastBuild().getAction(BuildData.class), null);
         assertThat(candidateRevisions2, is(candidateRevisions));
     }
 
@@ -1981,9 +2076,12 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
-        scm.getExtensions().add(new GitSCMSlowTest.TestPreBuildMerge(new UserMergeOptions("origin", "integration", "default", MergeCommand.GitPluginFastForwardMode.FF)));
+        scm.getExtensions()
+                .add(new GitSCMSlowTest.TestPreBuildMerge(new UserMergeOptions(
+                        "origin", "integration", "default", MergeCommand.GitPluginFastForwardMode.FF)));
         addChangelogToBranchExtension(scm);
         project.setScm(scm);
 
@@ -2022,9 +2120,12 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
-        scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", "default", MergeCommand.GitPluginFastForwardMode.FF)));
+        scm.getExtensions()
+                .add(new PreBuildMerge(new UserMergeOptions(
+                        "origin", "integration", "default", MergeCommand.GitPluginFastForwardMode.FF)));
         addChangelogToBranchExtension(scm);
         project.setScm(scm);
 
@@ -2057,10 +2158,13 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
-        scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", "", MergeCommand.GitPluginFastForwardMode.FF)));
+        scm.getExtensions()
+                .add(new PreBuildMerge(
+                        new UserMergeOptions("origin", "integration", "", MergeCommand.GitPluginFastForwardMode.FF)));
         addChangelogToBranchExtension(scm);
 
         // create initial commit and then run the build against it:
@@ -2090,40 +2194,45 @@ class GitSCMTest extends AbstractGitTestCase {
     @Test
     void testMultipleMergeFailed() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-    	FreeStyleProject project = setupSimpleProject("master");
-    	
-    	GitSCM scm = new GitSCM(
-    			createRemoteRepositories(),
-    			Collections.singletonList(new BranchSpec("master")),
-    			null, null,
-    			Collections.emptyList());
-    	project.setScm(scm);
-	scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration1", "", MergeCommand.GitPluginFastForwardMode.FF)));
-	scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration2", "", MergeCommand.GitPluginFastForwardMode.FF)));
+        FreeStyleProject project = setupSimpleProject("master");
+
+        GitSCM scm = new GitSCM(
+                createRemoteRepositories(),
+                Collections.singletonList(new BranchSpec("master")),
+                null,
+                null,
+                Collections.emptyList());
+        project.setScm(scm);
+        scm.getExtensions()
+                .add(new PreBuildMerge(
+                        new UserMergeOptions("origin", "integration1", "", MergeCommand.GitPluginFastForwardMode.FF)));
+        scm.getExtensions()
+                .add(new PreBuildMerge(
+                        new UserMergeOptions("origin", "integration2", "", MergeCommand.GitPluginFastForwardMode.FF)));
         addChangelogToBranchExtension(scm);
-    	
-    	commit("dummyFile", johnDoe, "Initial Commit");
-    	testRepo.git.branch("integration1");
-    	testRepo.git.branch("integration2");
-    	build(project, Result.SUCCESS);
-    	
-    	final String commitFile = "commitFile";
-    	testRepo.git.checkoutBranch("integration1","master");
-    	commit(commitFile,"abc", johnDoe, "merge conflict with integration2");
-    	
-    	testRepo.git.checkoutBranch("integration2","master");
-    	commit(commitFile,"cde", johnDoe, "merge conflict with integration1");
-    	
-    	final FreeStyleBuild build = build(project, Result.FAILURE);
-    	
-    	assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after build");
+
+        commit("dummyFile", johnDoe, "Initial Commit");
+        testRepo.git.branch("integration1");
+        testRepo.git.branch("integration2");
+        build(project, Result.SUCCESS);
+
+        final String commitFile = "commitFile";
+        testRepo.git.checkoutBranch("integration1", "master");
+        commit(commitFile, "abc", johnDoe, "merge conflict with integration2");
+
+        testRepo.git.checkoutBranch("integration2", "master");
+        commit(commitFile, "cde", johnDoe, "merge conflict with integration1");
+
+        final FreeStyleBuild build = build(project, Result.FAILURE);
+
+        assertFalse(project.poll(listener).hasChanges(), "scm polling should not detect any more changes after build");
     }
 
     @Test
     void testEnvironmentVariableExpansion() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         FreeStyleProject project = createFreeStyleProject();
-        project.setScm(new GitSCM("${CAT}"+testRepo.gitDir.getPath()));
+        project.setScm(new GitSCM("${CAT}" + testRepo.gitDir.getPath()));
 
         // create initial commit and then run the build against it:
         commit("a.txt", johnDoe, "Initial Commit");
@@ -2144,8 +2253,9 @@ class GitSCMTest extends AbstractGitTestCase {
     @TestExtension("testEnvironmentVariableExpansion")
     public static class SupplySomeEnvVars extends EnvironmentContributor {
         @Override
-        public void buildEnvironmentFor(Run r, EnvVars envs, TaskListener listener) throws IOException, InterruptedException {
-            envs.put("CAT","");
+        public void buildEnvironmentFor(Run r, EnvVars envs, TaskListener listener)
+                throws IOException, InterruptedException {
+            envs.put("CAT", "");
         }
     }
 
@@ -2155,7 +2265,8 @@ class GitSCMTest extends AbstractGitTestCase {
     @Test
     void testDataCompatibility1() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-        FreeStyleProject p = (FreeStyleProject) r.jenkins.createProjectFromXML("foo", getClass().getResourceAsStream("GitSCMTest/old1.xml"));
+        FreeStyleProject p = (FreeStyleProject)
+                r.jenkins.createProjectFromXML("foo", getClass().getResourceAsStream("GitSCMTest/old1.xml"));
         GitSCM oldGit = (GitSCM) p.getScm();
         assertEquals(Collections.emptyList(), oldGit.getExtensions().toList());
         assertEquals(0, oldGit.getSubmoduleCfg().size());
@@ -2183,8 +2294,7 @@ class GitSCMTest extends AbstractGitTestCase {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
 
         WorkflowJob p = r.jenkins.createProject(WorkflowJob.class, "pipeline-checkout-3-tags");
-        p.setDefinition(new CpsFlowDefinition(
-            """
+        p.setDefinition(new CpsFlowDefinition("""
             node {
                 def tokenBranch = ''
                 def tokenRevision = ''
@@ -2209,23 +2319,42 @@ class GitSCMTest extends AbstractGitTestCase {
             }
             """, true));
         WorkflowRun b = r.buildAndAssertSuccess(p);
-        
+
         String log = b.getLog();
         // The getLineStartsWith is to ease reading the test failure, to avoid Hamcrest shows all the log
-        assertThat(getLineStartsWith(log, "checkout1:"), containsString("checkout1: [GIT_BRANCH:git-1.1, GIT_COMMIT:82db9509c068f60c41d7a4572c0114cc6d23cd0d, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
-        assertThat(getLineStartsWith(log, "checkout2:"), containsString("checkout2: [GIT_BRANCH:git-2.0.2, GIT_COMMIT:377a0fdbfbf07f70a3e9a566d749b2a185909c33, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
-        assertThat(getLineStartsWith(log, "checkout3:"), containsString("checkout3: [GIT_BRANCH:git-3.0.0, GIT_COMMIT:858dee578b79ac6683419faa57a281ccb9d347aa, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
+        assertThat(
+                getLineStartsWith(log, "checkout1:"),
+                containsString(
+                        "checkout1: [GIT_BRANCH:git-1.1, GIT_COMMIT:82db9509c068f60c41d7a4572c0114cc6d23cd0d, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
+        assertThat(
+                getLineStartsWith(log, "checkout2:"),
+                containsString(
+                        "checkout2: [GIT_BRANCH:git-2.0.2, GIT_COMMIT:377a0fdbfbf07f70a3e9a566d749b2a185909c33, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
+        assertThat(
+                getLineStartsWith(log, "checkout3:"),
+                containsString(
+                        "checkout3: [GIT_BRANCH:git-3.0.0, GIT_COMMIT:858dee578b79ac6683419faa57a281ccb9d347aa, GIT_URL:https://github.com/jenkinsci/git-plugin.git]"));
         assertThat(getLineStartsWith(log, "token1:"), containsString("token1: git-1.1"));
-        assertThat(getLineStartsWith(log, "token2:"), containsString("token2: git-1.1")); // Unexpected but current behavior
-        assertThat(getLineStartsWith(log, "token3:"), containsString("token3: git-1.1")); // Unexpected but current behavior
-        assertThat(getLineStartsWith(log, "revision1:"), containsString("revision1: 82db9509c068f60c41d7a4572c0114cc6d23cd0d"));
-        assertThat(getLineStartsWith(log, "revision2:"), containsString("revision2: 82db9509")); // Unexpected but current behavior - should be 377a0fdb
-        assertThat(getLineStartsWith(log, "revision3:"), containsString("revision3: 82db95"));   // Unexpected but current behavior - should be 858dee
+        assertThat(
+                getLineStartsWith(log, "token2:"),
+                containsString("token2: git-1.1")); // Unexpected but current behavior
+        assertThat(
+                getLineStartsWith(log, "token3:"),
+                containsString("token3: git-1.1")); // Unexpected but current behavior
+        assertThat(
+                getLineStartsWith(log, "revision1:"),
+                containsString("revision1: 82db9509c068f60c41d7a4572c0114cc6d23cd0d"));
+        assertThat(
+                getLineStartsWith(log, "revision2:"),
+                containsString("revision2: 82db9509")); // Unexpected but current behavior - should be 377a0fdb
+        assertThat(
+                getLineStartsWith(log, "revision3:"),
+                containsString("revision3: 82db95")); // Unexpected but current behavior - should be 858dee
     }
 
     private String getLineStartsWith(String text, String startOfLine) {
         try (Scanner scanner = new Scanner(text)) {
-            while(scanner.hasNextLine()) {
+            while (scanner.hasNextLine()) {
                 String line = scanner.nextLine();
                 if (line.startsWith(startOfLine)) {
                     return line;
@@ -2245,7 +2374,7 @@ class GitSCMTest extends AbstractGitTestCase {
         }
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         // create an empty repository with some commits
-        testRepo.commit("a","foo",johnDoe, "added");
+        testRepo.commit("a", "foo", johnDoe, "added");
 
         FreeStyleProject p = createFreeStyleProject();
         p.setScm(new GitSCM(testRepo.gitDir.getAbsolutePath()));
@@ -2268,10 +2397,12 @@ class GitSCMTest extends AbstractGitTestCase {
         p.setScm(oldGit);
 
         FreeStyleBuild b = r.buildAndAssertSuccess(p);
-        GitClient gc = Git.with(StreamTaskListener.fromStdout(),null).in(b.getWorkspace()).getClient();
+        GitClient gc = Git.with(StreamTaskListener.fromStdout(), null)
+                .in(b.getWorkspace())
+                .getClient();
         gc.withRepository((RepositoryCallback<Void>) (repo, channel) -> {
             Ref head = repo.findRef("HEAD");
-            assertTrue(head.isSymbolic(),"Detached HEAD");
+            assertTrue(head.isSymbolic(), "Detached HEAD");
             Ref t = head.getTarget();
             assertEquals("refs/heads/master", t.getName());
 
@@ -2280,10 +2411,10 @@ class GitSCMTest extends AbstractGitTestCase {
     }
 
     /**
-     * Verifies that if project specifies LocalBranch with value of "**" 
+     * Verifies that if project specifies LocalBranch with value of "**"
      * that the checkout to a local branch using remote branch name sans 'origin'.
      * This feature is necessary to support Maven release builds that push updated
-     * pom.xml to remote branch as 
+     * pom.xml to remote branch as
      * <pre>
      * git push origin localbranch:localbranch
      * </pre>
@@ -2291,24 +2422,24 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     void testCheckoutToDefaultLocalBranch_StarStar() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       FreeStyleProject project = setupSimpleProject("master");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = setupSimpleProject("master");
 
-       final String commitFile1 = "commitFile1";
-       commit(commitFile1, johnDoe, "Commit number 1");
-       GitSCM git = (GitSCM)project.getScm();
-       git.getExtensions().add(new LocalBranch("**"));
-       FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        GitSCM git = (GitSCM) project.getScm();
+        git.getExtensions().add(new LocalBranch("**"));
+        FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
 
-       assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
-       assertEquals("master", getEnvVars(project).get(GitSCM.GIT_LOCAL_BRANCH), "GIT_LOCAL_BRANCH");
+        assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
+        assertEquals("master", getEnvVars(project).get(GitSCM.GIT_LOCAL_BRANCH), "GIT_LOCAL_BRANCH");
     }
 
     /**
-     * Verifies that if project specifies LocalBranch with null value (empty string) 
+     * Verifies that if project specifies LocalBranch with null value (empty string)
      * that the checkout to a local branch using remote branch name sans 'origin'.
      * This feature is necessary to support Maven release builds that push updated
-     * pom.xml to remote branch as 
+     * pom.xml to remote branch as
      * <pre>
      * git push origin localbranch:localbranch
      * </pre>
@@ -2316,17 +2447,17 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     void testCheckoutToDefaultLocalBranch_NULL() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       FreeStyleProject project = setupSimpleProject("master");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = setupSimpleProject("master");
 
-       final String commitFile1 = "commitFile1";
-       commit(commitFile1, johnDoe, "Commit number 1");
-       GitSCM git = (GitSCM)project.getScm();
-       git.getExtensions().add(new LocalBranch(""));
-       FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        GitSCM git = (GitSCM) project.getScm();
+        git.getExtensions().add(new LocalBranch(""));
+        FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
 
-       assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
-       assertEquals("master", getEnvVars(project).get(GitSCM.GIT_LOCAL_BRANCH), "GIT_LOCAL_BRANCH");
+        assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
+        assertEquals("master", getEnvVars(project).get(GitSCM.GIT_LOCAL_BRANCH), "GIT_LOCAL_BRANCH");
     }
 
     /*
@@ -2335,14 +2466,14 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     void testCheckoutSansLocalBranchExtension() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       FreeStyleProject project = setupSimpleProject("master");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = setupSimpleProject("master");
 
-       final String commitFile1 = "commitFile1";
-       commit(commitFile1, johnDoe, "Commit number 1");
-       FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
 
-       assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
+        assertEquals("origin/master", getEnvVars(project).get(GitSCM.GIT_BRANCH), "GIT_BRANCH");
         assertNull(getEnvVars(project).get(GitSCM.GIT_LOCAL_BRANCH), "GIT_LOCAL_BRANCH");
     }
 
@@ -2352,16 +2483,16 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     void testCheckoutRelativeTargetDirectoryExtension() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       FreeStyleProject project = setupProject("master", false, "checkoutDir");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = setupProject("master", false, "checkoutDir");
 
-       final String commitFile1 = "commitFile1";
-       commit(commitFile1, johnDoe, "Commit number 1");
-       GitSCM git = (GitSCM)project.getScm();
-       git.getExtensions().add(new RelativeTargetDirectory("checkoutDir"));
-       FreeStyleBuild build1 = build(project, "checkoutDir", Result.SUCCESS, commitFile1);
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        GitSCM git = (GitSCM) project.getScm();
+        git.getExtensions().add(new RelativeTargetDirectory("checkoutDir"));
+        FreeStyleBuild build1 = build(project, "checkoutDir", Result.SUCCESS, commitFile1);
 
-       assertEquals("checkoutDir", getEnvVars(project).get(GitSCM.GIT_CHECKOUT_DIR), "GIT_CHECKOUT_DIR");
+        assertEquals("checkoutDir", getEnvVars(project).get(GitSCM.GIT_CHECKOUT_DIR), "GIT_CHECKOUT_DIR");
     }
 
     /*
@@ -2370,12 +2501,12 @@ class GitSCMTest extends AbstractGitTestCase {
      */
     @Test
     void testCheckoutSansRelativeTargetDirectoryExtension() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       FreeStyleProject project = setupSimpleProject("master");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = setupSimpleProject("master");
 
-       final String commitFile1 = "commitFile1";
-       commit(commitFile1, johnDoe, "Commit number 1");
-       FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
+        final String commitFile1 = "commitFile1";
+        commit(commitFile1, johnDoe, "Commit number 1");
+        FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
 
         assertNull(getEnvVars(project).get(GitSCM.GIT_CHECKOUT_DIR), "GIT_CHECKOUT_DIR");
     }
@@ -2421,7 +2552,9 @@ class GitSCMTest extends AbstractGitTestCase {
         assertTrue(build1.getWorkspace().child("toto").exists());
         assertTrue(build1.getWorkspace().child(commitFile1).exists());
 
-        ((GitSCM) project.getScm()).getExtensions().add(new SparseCheckoutPaths(Collections.singletonList(new SparseCheckoutPath("titi"))));
+        ((GitSCM) project.getScm())
+                .getExtensions()
+                .add(new SparseCheckoutPaths(Collections.singletonList(new SparseCheckoutPath("titi"))));
 
         final FreeStyleBuild build2 = build(project, Result.SUCCESS);
         assertTrue(build2.getWorkspace().child("titi").exists());
@@ -2454,7 +2587,6 @@ class GitSCMTest extends AbstractGitTestCase {
         assertTrue(build1.getWorkspace().child(commitFile2).exists());
         assertTrue(build1.getWorkspace().child("toto").exists());
         assertTrue(build1.getWorkspace().child(commitFile1).exists());
-
     }
 
     @Test
@@ -2466,7 +2598,8 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("${MY_BRANCH}")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
         project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("MY_BRANCH", "master")));
@@ -2477,17 +2610,16 @@ class GitSCMTest extends AbstractGitTestCase {
         // build the project
         build(project, Result.SUCCESS);
 
-        assertFalse(project.poll(listener).hasChanges(), "No changes to git since last build, thus no new build is expected");
+        assertFalse(
+                project.poll(listener).hasChanges(),
+                "No changes to git since last build, thus no new build is expected");
     }
 
     public void baseTestPolling_parentHead(List<GitSCMExtension> extensions) throws Exception {
         // create parameterized project with environment value in branch specification
         FreeStyleProject project = createFreeStyleProject();
         GitSCM scm = new GitSCM(
-                createRemoteRepositories(),
-                Collections.singletonList(new BranchSpec("**")),
-                null, null,
-                extensions);
+                createRemoteRepositories(), Collections.singletonList(new BranchSpec("**")), null, null, extensions);
         project.setScm(scm);
 
         // commit something in order to create an initial base version in git
@@ -2495,7 +2627,7 @@ class GitSCMTest extends AbstractGitTestCase {
         git.branch("someBranch");
         commit("toto/commitFile2", johnDoe, "Commit number 2");
 
-        assertTrue(project.poll(listener).hasChanges(),"polling should detect changes");
+        assertTrue(project.poll(listener).hasChanges(), "polling should detect changes");
 
         // build the project
         build(project, Result.SUCCESS);
@@ -2505,7 +2637,7 @@ class GitSCMTest extends AbstractGitTestCase {
          */
         assertEquals(1, project.getBuilds().size(), "Wrong number of builds");
 
-        assertFalse(project.poll(listener).hasChanges(),"polling should not detect changes");
+        assertFalse(project.poll(listener).hasChanges(), "polling should not detect changes");
     }
 
     @Issue("JENKINS-29066")
@@ -2530,21 +2662,24 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("${MY_BRANCH}")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
-        project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("MY_BRANCH", "trackedbranch")));
+        project.addProperty(
+                new ParametersDefinitionProperty(new StringParameterDefinition("MY_BRANCH", "trackedbranch")));
 
         // Initial commit to master
         commit("file1", johnDoe, "Initial Commit");
-        
+
         // Create the branches
         git.branch("trackedbranch");
         git.branch("manualbranch");
-        
+
         final StringParameterValue branchParam = new StringParameterValue("MY_BRANCH", "manualbranch");
         final Action[] actions = {new ParametersAction(branchParam)};
-        FreeStyleBuild build = project.scheduleBuild2(0, new Cause.UserIdCause(), actions).get();
+        FreeStyleBuild build =
+                project.scheduleBuild2(0, new Cause.UserIdCause(), actions).get();
         r.assertBuildStatus(Result.SUCCESS, build);
 
         assertFalse(project.poll(listener).hasChanges(), "No changes to git since last build");
@@ -2556,9 +2691,8 @@ class GitSCMTest extends AbstractGitTestCase {
         git.checkout("trackedbranch");
         commit("file3", johnDoe, "Commit to tracked branch");
         assertTrue(project.poll(listener).hasChanges(), "A change should be detected in tracked branch");
-        
     }
-    
+
     private static final class FakeParametersAction implements EnvironmentContributingAction, Serializable {
         // Test class for testPolling_environmentValueAsEnvironmentContributingAction test case
         final ParametersAction m_forwardingAction;
@@ -2589,39 +2723,41 @@ class GitSCMTest extends AbstractGitTestCase {
         }
 
         @Serial
-        private void writeObject(java.io.ObjectOutputStream out) throws IOException {
-        }
+        private void writeObject(java.io.ObjectOutputStream out) throws IOException {}
 
         @Serial
-        private void readObject(java.io.ObjectInputStream in) throws IOException, ClassNotFoundException {
-        }
+        private void readObject(java.io.ObjectInputStream in) throws IOException, ClassNotFoundException {}
 
         @Serial
-        private void readObjectNoData() throws ObjectStreamException {
-        }
+        private void readObjectNoData() throws ObjectStreamException {}
     }
 
     @Test
     void testPolling_CanDoRemotePollingIfOneBranchButMultipleRepositories() throws Exception {
-                assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-		FreeStyleProject project = createFreeStyleProject();
-		List<UserRemoteConfig> remoteConfigs = new ArrayList<>();
-		remoteConfigs.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "", null));
-		remoteConfigs.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "someOtherRepo", "", null));
-		GitSCM scm = new GitSCM(remoteConfigs,
-				Collections.singletonList(new BranchSpec("origin/master")), false,
-				Collections.emptyList(), null, null,
-				Collections.emptyList());
-		project.setScm(scm);
-		commit("commitFile1", johnDoe, "Commit number 1");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        FreeStyleProject project = createFreeStyleProject();
+        List<UserRemoteConfig> remoteConfigs = new ArrayList<>();
+        remoteConfigs.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "origin", "", null));
+        remoteConfigs.add(new UserRemoteConfig(testRepo.gitDir.getAbsolutePath(), "someOtherRepo", "", null));
+        GitSCM scm = new GitSCM(
+                remoteConfigs,
+                Collections.singletonList(new BranchSpec("origin/master")),
+                false,
+                Collections.emptyList(),
+                null,
+                null,
+                Collections.emptyList());
+        project.setScm(scm);
+        commit("commitFile1", johnDoe, "Commit number 1");
 
-		FreeStyleBuild first_build = project.scheduleBuild2(0, new Cause.UserIdCause()).get();
+        FreeStyleBuild first_build =
+                project.scheduleBuild2(0, new Cause.UserIdCause()).get();
         r.assertBuildStatus(Result.SUCCESS, first_build);
 
-		first_build.getWorkspace().deleteContents();
-		PollingResult pollingResult = scm.poll(project, null, first_build.getWorkspace(), listener, null);
-		assertFalse(pollingResult.hasChanges());
-	}
+        first_build.getWorkspace().deleteContents();
+        PollingResult pollingResult = scm.poll(project, null, first_build.getWorkspace(), listener, null);
+        assertFalse(pollingResult.hasChanges());
+    }
 
     @Issue("JENKINS-24467")
     @Test
@@ -2632,7 +2768,8 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("${MY_BRANCH}")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
 
@@ -2647,7 +2784,8 @@ class GitSCMTest extends AbstractGitTestCase {
         // SECURITY-170 - have to use ParametersDefinitionProperty
         project.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("MY_BRANCH", "master")));
 
-        FreeStyleBuild first_build = project.scheduleBuild2(0, new Cause.UserIdCause(), actions).get();
+        FreeStyleBuild first_build =
+                project.scheduleBuild2(0, new Cause.UserIdCause(), actions).get();
         r.assertBuildStatus(Result.SUCCESS, first_build);
 
         Launcher launcher = workspace.createLauncher(listener);
@@ -2657,15 +2795,15 @@ class GitSCMTest extends AbstractGitTestCase {
         assertNotSame(brokenPath, environment.get("PATH"), "Environment path should not be broken path");
     }
 
-    private void checkNumberedBuildScmName(FreeStyleProject project, int buildNumber,
-            String expectedScmName, GitSCM git) throws Exception {
+    private void checkNumberedBuildScmName(
+            FreeStyleProject project, int buildNumber, String expectedScmName, GitSCM git) throws Exception {
 
         final BuildData buildData = git.getBuildData(project.getBuildByNumber(buildNumber));
         assertEquals(expectedScmName, buildData.getScmName(), "Wrong SCM Name");
     }
 
     /* A null pointer exception was detected because the plugin failed to
-     * write a branch name to the build data, so there was a SHA1 recorded 
+     * write a branch name to the build data, so there was a SHA1 recorded
      * in the build data, but no branch name.
      */
     // Testing deprecated buildEnvVars
@@ -2710,131 +2848,131 @@ class GitSCMTest extends AbstractGitTestCase {
     @Test
     @Deprecated
     void testBuildEnvVarsLocalBranchStarStar() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
 
-       /* This is the null that causes NPE */
-       Branch branch = new Branch("origin/master", sha1);
+        /* This is the null that causes NPE */
+        Branch branch = new Branch("origin/master", sha1);
 
-       List<Branch> branchList = new ArrayList<>();
-       branchList.add(branch);
+        List<Branch> branchList = new ArrayList<>();
+        branchList.add(branch);
 
-       Revision revision = new Revision(sha1, branchList);
+        Revision revision = new Revision(sha1, branchList);
 
-       /* BuildData mock that will use the Revision with null branch name */
-       BuildData buildData = Mockito.mock(BuildData.class);
-       Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
-       Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
+        /* BuildData mock that will use the Revision with null branch name */
+        BuildData buildData = Mockito.mock(BuildData.class);
+        Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
+        Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
 
-       /* List of build data that will be returned by the mocked BuildData */
-       List<BuildData> buildDataList = new ArrayList<>();
-       buildDataList.add(buildData);
+        /* List of build data that will be returned by the mocked BuildData */
+        List<BuildData> buildDataList = new ArrayList<>();
+        buildDataList.add(buildData);
 
-       /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
-       AbstractBuild build = Mockito.mock(AbstractBuild.class);
-       Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
+        /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
+        AbstractBuild build = Mockito.mock(AbstractBuild.class);
+        Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
 
-       final FreeStyleProject project = setupProject("*/*", false);
-       GitSCM scm = (GitSCM) project.getScm();
-       scm.getExtensions().add(new LocalBranch("**"));
+        final FreeStyleProject project = setupProject("*/*", false);
+        GitSCM scm = (GitSCM) project.getScm();
+        scm.getExtensions().add(new LocalBranch("**"));
 
-       EnvVars env = new EnvVars();
-       scm.buildEnvVars(build, env); // NPE here before fix applied
-       
-       assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
-       assertEquals("master", env.get("GIT_LOCAL_BRANCH"), "GIT_LOCAL_BRANCH");
+        EnvVars env = new EnvVars();
+        scm.buildEnvVars(build, env); // NPE here before fix applied
 
-       /* Verify mocks were called as expected */
-       verify(buildData, times(1)).getLastBuiltRevision();
-       verify(buildData, times(1)).hasBeenReferenced(anyString());
-       verify(build, times(1)).getActions(BuildData.class);
+        assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
+        assertEquals("master", env.get("GIT_LOCAL_BRANCH"), "GIT_LOCAL_BRANCH");
+
+        /* Verify mocks were called as expected */
+        verify(buildData, times(1)).getLastBuiltRevision();
+        verify(buildData, times(1)).hasBeenReferenced(anyString());
+        verify(build, times(1)).getActions(BuildData.class);
     }
 
     // Testing deprecated buildEnvVars
     @Test
     @Deprecated
     void testBuildEnvVarsLocalBranchNull() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
 
-       /* This is the null that causes NPE */
-       Branch branch = new Branch("origin/master", sha1);
+        /* This is the null that causes NPE */
+        Branch branch = new Branch("origin/master", sha1);
 
-       List<Branch> branchList = new ArrayList<>();
-       branchList.add(branch);
+        List<Branch> branchList = new ArrayList<>();
+        branchList.add(branch);
 
-       Revision revision = new Revision(sha1, branchList);
+        Revision revision = new Revision(sha1, branchList);
 
-       /* BuildData mock that will use the Revision with null branch name */
-       BuildData buildData = Mockito.mock(BuildData.class);
-       Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
-       Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
+        /* BuildData mock that will use the Revision with null branch name */
+        BuildData buildData = Mockito.mock(BuildData.class);
+        Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
+        Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
 
-       /* List of build data that will be returned by the mocked BuildData */
-       List<BuildData> buildDataList = new ArrayList<>();
-       buildDataList.add(buildData);
+        /* List of build data that will be returned by the mocked BuildData */
+        List<BuildData> buildDataList = new ArrayList<>();
+        buildDataList.add(buildData);
 
-       /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
-       AbstractBuild build = Mockito.mock(AbstractBuild.class);
-       Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
+        /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
+        AbstractBuild build = Mockito.mock(AbstractBuild.class);
+        Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
 
-       final FreeStyleProject project = setupProject("*/*", false);
-       GitSCM scm = (GitSCM) project.getScm();
-       scm.getExtensions().add(new LocalBranch(""));
+        final FreeStyleProject project = setupProject("*/*", false);
+        GitSCM scm = (GitSCM) project.getScm();
+        scm.getExtensions().add(new LocalBranch(""));
 
-       EnvVars env = new EnvVars();
-       scm.buildEnvVars(build, env); // NPE here before fix applied
-       
-       assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
-       assertEquals("master", env.get("GIT_LOCAL_BRANCH"), "GIT_LOCAL_BRANCH");
+        EnvVars env = new EnvVars();
+        scm.buildEnvVars(build, env); // NPE here before fix applied
 
-       /* Verify mocks were called as expected */
-       verify(buildData, times(1)).getLastBuiltRevision();
-       verify(buildData, times(1)).hasBeenReferenced(anyString());
-       verify(build, times(1)).getActions(BuildData.class);
+        assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
+        assertEquals("master", env.get("GIT_LOCAL_BRANCH"), "GIT_LOCAL_BRANCH");
+
+        /* Verify mocks were called as expected */
+        verify(buildData, times(1)).getLastBuiltRevision();
+        verify(buildData, times(1)).hasBeenReferenced(anyString());
+        verify(build, times(1)).getActions(BuildData.class);
     }
 
     // testing deprecated buildEnvVars
     @Test
     @Deprecated
     void testBuildEnvVarsLocalBranchNotSet() throws Exception {
-       assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-       ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
+        assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
+        ObjectId sha1 = ObjectId.fromString("2cec153f34767f7638378735dc2b907ed251a67d");
 
-       /* This is the null that causes NPE */
-       Branch branch = new Branch("origin/master", sha1);
+        /* This is the null that causes NPE */
+        Branch branch = new Branch("origin/master", sha1);
 
-       List<Branch> branchList = new ArrayList<>();
-       branchList.add(branch);
+        List<Branch> branchList = new ArrayList<>();
+        branchList.add(branch);
 
-       Revision revision = new Revision(sha1, branchList);
+        Revision revision = new Revision(sha1, branchList);
 
-       /* BuildData mock that will use the Revision with null branch name */
-       BuildData buildData = Mockito.mock(BuildData.class);
-       Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
-       Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
+        /* BuildData mock that will use the Revision with null branch name */
+        BuildData buildData = Mockito.mock(BuildData.class);
+        Mockito.when(buildData.getLastBuiltRevision()).thenReturn(revision);
+        Mockito.when(buildData.hasBeenReferenced(anyString())).thenReturn(true);
 
-       /* List of build data that will be returned by the mocked BuildData */
-       List<BuildData> buildDataList = new ArrayList<>();
-       buildDataList.add(buildData);
+        /* List of build data that will be returned by the mocked BuildData */
+        List<BuildData> buildDataList = new ArrayList<>();
+        buildDataList.add(buildData);
 
-       /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
-       AbstractBuild build = Mockito.mock(AbstractBuild.class);
-       Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
+        /* AbstractBuild mock which returns the buildDataList that contains a null branch name */
+        AbstractBuild build = Mockito.mock(AbstractBuild.class);
+        Mockito.when(build.getActions(BuildData.class)).thenReturn(buildDataList);
 
-       final FreeStyleProject project = setupProject("*/*", false);
-       GitSCM scm = (GitSCM) project.getScm();
+        final FreeStyleProject project = setupProject("*/*", false);
+        GitSCM scm = (GitSCM) project.getScm();
 
-       EnvVars env = new EnvVars();
-       scm.buildEnvVars(build, env); // NPE here before fix applied
-       
-       assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
+        EnvVars env = new EnvVars();
+        scm.buildEnvVars(build, env); // NPE here before fix applied
+
+        assertEquals("origin/master", env.get("GIT_BRANCH"), "GIT_BRANCH");
         assertNull(env.get("GIT_LOCAL_BRANCH"), "GIT_LOCAL_BRANCH");
 
-       /* Verify mocks were called as expected */
-       verify(buildData, times(1)).getLastBuiltRevision();
-       verify(buildData, times(1)).hasBeenReferenced(anyString());
-       verify(build, times(1)).getActions(BuildData.class);
+        /* Verify mocks were called as expected */
+        verify(buildData, times(1)).getLastBuiltRevision();
+        verify(buildData, times(1)).hasBeenReferenced(anyString());
+        verify(build, times(1)).getActions(BuildData.class);
     }
 
     @Test
@@ -2907,7 +3045,8 @@ class GitSCMTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 userRemoteConfigs,
                 Collections.singletonList(new BranchSpec(branch.getName())),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
 
@@ -2931,7 +3070,7 @@ class GitSCMTest extends AbstractGitTestCase {
         sampleRepo.write("file", "v1");
         sampleRepo.git("commit", "--all", "--message=test commit");
         FreeStyleProject p = setupSimpleProject("master");
-        Run<?,?> run = r.buildAndAssertSuccess(p);
+        Run<?, ?> run = r.buildAndAssertSuccess(p);
         r.waitForMessage("Commit message: \"test commit\"", run);
     }
 
@@ -2945,13 +3084,13 @@ class GitSCMTest extends AbstractGitTestCase {
         // setup global config
         List<UserRemoteConfig> remoteConfigs = GitSCM.createRepoList("https://github.com/jenkinsci/git-plugin", null);
         project.setScm(new GitSCM(
-            remoteConfigs,
-            Collections.singletonList(new BranchSpec("master")),
-            false,
-            null,
-            null,
-            null,
-            List.of(new TestSetCredentialsGitSCMExtension((StandardUsernameCredentials) extensionCredentials))));
+                remoteConfigs,
+                Collections.singletonList(new BranchSpec("master")),
+                false,
+                null,
+                null,
+                null,
+                List.of(new TestSetCredentialsGitSCMExtension((StandardUsernameCredentials) extensionCredentials))));
         sampleRepo.init();
         sampleRepo.write("file", "v1");
         sampleRepo.git("commit", "--all", "--message=test commit");
@@ -2960,8 +3099,10 @@ class GitSCMTest extends AbstractGitTestCase {
     }
 
     private void setupJGit(GitSCM git) {
-        git.gitTool="jgit";
-        r.jenkins.getDescriptorByType(GitTool.DescriptorImpl.class).setInstallations(new JGitTool(Collections.emptyList()));
+        git.gitTool = "jgit";
+        r.jenkins
+                .getDescriptorByType(GitTool.DescriptorImpl.class)
+                .setInstallations(new JGitTool(Collections.emptyList()));
     }
 
     /** We clean the environment, just in case the test is being run from a Jenkins job using this same plugin :). */

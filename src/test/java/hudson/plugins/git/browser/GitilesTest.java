@@ -1,14 +1,13 @@
 package hudson.plugins.git.browser;
 
-import hudson.plugins.git.GitChangeSet;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import hudson.plugins.git.GitChangeSet;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -48,7 +47,8 @@ class GitilesTest {
         for (GitChangeSet.Path path : sample.changeSet.getPaths()) {
             URL diffLink = gitiles.getDiffLink(path);
             URL expectedDiffLink = new URL(repoUrl + "+/" + sample.id + "%5E%21");
-            String msg = "Wrong link for path: " + path.getPath() + ", edit type: " + path.getEditType().getName();
+            String msg = "Wrong link for path: " + path.getPath() + ", edit type: "
+                    + path.getEditType().getName();
             assertEquals(expectedDiffLink, diffLink, msg);
         }
     }
@@ -59,7 +59,8 @@ class GitilesTest {
         for (GitChangeSet.Path path : sample.changeSet.getPaths()) {
             URL fileLink = gitiles.getFileLink(path);
             URL expectedFileLink = new URL(repoUrl + "+blame/" + sample.id + "/" + path.getPath());
-            String msg = "Wrong link for path: " + path.getPath() + ", edit type: " + path.getEditType().getName();
+            String msg = "Wrong link for path: " + path.getPath() + ", edit type: "
+                    + path.getEditType().getName();
             assertEquals(expectedFileLink, fileLink, msg);
         }
     }

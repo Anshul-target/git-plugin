@@ -1,23 +1,20 @@
 package hudson.plugins.git;
 
+import hudson.model.TaskListener;
+import hudson.plugins.git.util.GitUtilsTest;
+import hudson.util.StreamTaskListener;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-
-import hudson.plugins.git.util.GitUtilsTest;
+import jenkins.plugins.git.GitSampleRepoRule;
 import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
 import org.eclipse.jgit.util.SystemReader;
-import org.junit.jupiter.api.BeforeEach;
-import hudson.model.TaskListener;
-import hudson.util.StreamTaskListener;
-
-import jenkins.plugins.git.GitSampleRepoRule;
-
 import org.jenkinsci.plugins.gitclient.Git;
 import org.jenkinsci.plugins.gitclient.GitClient;
+import org.junit.jupiter.api.BeforeEach;
 
 /**
  * Temporary git repository for use with tests. Tests which need a git
@@ -43,7 +40,9 @@ public abstract class AbstractGitRepository {
         TaskListener listener = StreamTaskListener.fromStderr();
         repo.init();
         testGitDir = repo.getRoot();
-        testGitClient = Git.with(listener, GitUtilsTest.getConfigNoSystemEnvsVars()).in(testGitDir).getClient();
+        testGitClient = Git.with(listener, GitUtilsTest.getConfigNoSystemEnvsVars())
+                .in(testGitDir)
+                .getClient();
     }
 
     /**

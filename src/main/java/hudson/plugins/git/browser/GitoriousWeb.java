@@ -1,19 +1,18 @@
 package hudson.plugins.git.browser;
 
+import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.Extension;
 import hudson.model.Descriptor;
 import hudson.plugins.git.GitChangeSet;
 import hudson.plugins.git.GitChangeSet.Path;
 import hudson.scm.EditType;
 import hudson.scm.RepositoryBrowser;
-import net.sf.json.JSONObject;
-import org.kohsuke.stapler.DataBoundConstructor;
-import org.kohsuke.stapler.StaplerRequest2;
-
-import edu.umd.cs.findbugs.annotations.NonNull;
 import java.io.IOException;
 import java.io.Serial;
 import java.net.URL;
+import net.sf.json.JSONObject;
+import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.StaplerRequest2;
 
 /**
  * Git Browser for Gitorious
@@ -35,9 +34,9 @@ public class GitoriousWeb extends GitRepositoryBrowser {
 
     /**
      * Creates a link to the commit diff.
-     * 
+     *
      * {@code https://[Gitorious URL]/commit/a9182a07750c9a0dfd89a8461adf72ef5ef0885b/diffs?diffmode=sidebyside&fragment=1#[path to file]}
-     * 
+     *
      * @param path file path used in diff link
      * @return diff link
      * @throws IOException on input or output error
@@ -45,13 +44,14 @@ public class GitoriousWeb extends GitRepositoryBrowser {
     @Override
     public URL getDiffLink(Path path) throws IOException {
         final GitChangeSet changeSet = path.getChangeSet();
-        return encodeURL(new URL(getUrl(), "commit/" + changeSet.getId() + "/diffs?diffmode=sidebyside&fragment=1#" + path.getPath()));
+        return encodeURL(new URL(
+                getUrl(), "commit/" + changeSet.getId() + "/diffs?diffmode=sidebyside&fragment=1#" + path.getPath()));
     }
 
     /**
      * Creates a link to the file.
      * {@code https://[Gitorious URL]/blobs/a9182a07750c9a0dfd89a8461adf72ef5ef0885b/pom.xml}
-     * 
+     *
      * @param path file path used in diff link
      * @return file link
      * @throws IOException on input or output error
@@ -75,9 +75,9 @@ public class GitoriousWeb extends GitRepositoryBrowser {
         }
 
         @Override
-        public GitoriousWeb newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject) throws FormException {
+        public GitoriousWeb newInstance(@NonNull StaplerRequest2 req, @NonNull JSONObject jsonObject)
+                throws FormException {
             return req.bindJSON(GitoriousWeb.class, jsonObject);
         }
     }
-
 }

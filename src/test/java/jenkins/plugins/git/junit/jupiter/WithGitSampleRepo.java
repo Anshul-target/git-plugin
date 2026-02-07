@@ -5,10 +5,8 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-
-import org.junit.jupiter.api.extension.ExtendWith;
-
 import jenkins.plugins.git.GitSampleRepoRule;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * A meta annotation for the {@link GitSampleRepoExtension} to use {@link GitSampleRepoRule} with Junit5.
@@ -54,9 +52,8 @@ import jenkins.plugins.git.GitSampleRepoRule;
  * </pre>
  * </blockquote>
  */
-@Target({ ElementType.TYPE, ElementType.METHOD })
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @ExtendWith(GitSampleRepoExtension.class)
-public @interface WithGitSampleRepo {
-}
+public @interface WithGitSampleRepo {}

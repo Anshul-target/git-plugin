@@ -41,7 +41,8 @@ import org.testcontainers.containers.BindMode;
 class FIPSModeUrlCheckTest {
 
     @RegisterExtension
-    private final RealJenkinsExtension extension = new RealJenkinsExtension().omitPlugins("eddsa-api", "trilead-api", "git-tag-message")
+    private final RealJenkinsExtension extension = new RealJenkinsExtension()
+            .omitPlugins("eddsa-api", "trilead-api", "git-tag-message")
             .javaOptions("-Djenkins.security.FIPS140.COMPLIANCE=true");
 
     @TempDir
@@ -104,11 +105,10 @@ class FIPSModeUrlCheckTest {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable());
         // ssh with credentials all good
         try (GitServerContainer containerUnderTest =
-                     new GitServerContainer(GitServerVersions.V2_45.getDockerImageName()).withGitRepo("someRepo")) {
+                new GitServerContainer(GitServerVersions.V2_45.getDockerImageName()).withGitRepo("someRepo")) {
             containerUnderTest.withClasspathResourceMapping(
                     "ssh-keys/id_rsa.pub", "/home/git/.ssh/authorized_keys", BindMode.READ_ONLY);
-            containerUnderTest.withClasspathResourceMapping(
-                    "sshd_config", "/etc/ssh/sshd_config", BindMode.READ_ONLY);
+            containerUnderTest.withClasspathResourceMapping("sshd_config", "/etc/ssh/sshd_config", BindMode.READ_ONLY);
 
             containerUnderTest.start();
 
@@ -127,7 +127,8 @@ class FIPSModeUrlCheckTest {
             // ssh://git@localhost:33011/srv/git/someRepo.git
             // we don't want the user part of the uri or jgit will use this user
             // and we want to be sure to test our implementation with dynamic user
-            final String repoUrl = StringUtils.remove(containerUnderTest.getGitRepoURIAsSSH().toString(), "git@");
+            final String repoUrl =
+                    StringUtils.remove(containerUnderTest.getGitRepoURIAsSSH().toString(), "git@");
             extension.then(r -> {
                 BasicSSHUserPrivateKey sshUserPrivateKey = getBasicSSHUserPrivateKey(privateKey, passphrase);
                 SystemCredentialsProvider.getInstance().getCredentials().add(sshUserPrivateKey);
@@ -149,7 +150,8 @@ class FIPSModeUrlCheckTest {
 
                 {
                     // https without credentials all good
-                    FormValidation validation = descriptor.doCheckUrl(p, null, "https://github.com/jenkinsci/git-plugin");
+                    FormValidation validation =
+                            descriptor.doCheckUrl(p, null, "https://github.com/jenkinsci/git-plugin");
                     assertThat(validation.kind, is(FormValidation.Kind.OK));
                 }
 
@@ -164,7 +166,7 @@ class FIPSModeUrlCheckTest {
 
         // http without credentials all good
         try (GitHttpServerContainer containerUnderTest =
-                     new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
+                new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
             containerUnderTest.start();
             String repoUri = containerUnderTest.getGitRepoURIAsHttp().toString();
             extension.then(r -> {
@@ -172,12 +174,10 @@ class FIPSModeUrlCheckTest {
                 UserRemoteConfig.DescriptorImpl descriptor =
                         ExtensionList.lookupSingleton(UserRemoteConfig.DescriptorImpl.class);
                 // no TLS is fine without credentials
-                FormValidation validation = descriptor.doCheckUrl(
-                        p, null, repoUri);
+                FormValidation validation = descriptor.doCheckUrl(p, null, repoUri);
                 assertThat(validation.kind, is(FormValidation.Kind.OK));
             });
         }
-
     }
 
     private static BasicSSHUserPrivateKey getBasicSSHUserPrivateKey(byte[] privateKey, byte[] passphrase) {
@@ -189,19 +189,14 @@ class FIPSModeUrlCheckTest {
             }
         };
         return new BasicSSHUserPrivateKey(
-                CredentialsScope.GLOBAL,
-                "some-id",
-                "git",
-                privateKeySource,
-                new String(passphrase),
-                "description");
+                CredentialsScope.GLOBAL, "some-id", "git", privateKeySource, new String(passphrase), "description");
     }
 
     @Test
     void gitStepTLSCheck() throws Throwable {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable());
         try (GitHttpServerContainer containerUnderTest =
-                     new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
+                new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
             containerUnderTest.start();
             // need to have at least on revision to avoid build failure
             File tmp = newFolder(directory, "junit");
@@ -222,8 +217,7 @@ class FIPSModeUrlCheckTest {
                 WorkflowJob p = r.createProject(WorkflowJob.class, "some project");
                 {
                     // http with creds rejected
-                    p.setDefinition(new CpsFlowDefinition(
-                            """
+                    p.setDefinition(new CpsFlowDefinition("""
                             node {
                                 dir('foo') {
                                     git url: 'http://foo.com/beer.git', credentialsId: 'yup'
@@ -237,11 +231,11 @@ class FIPSModeUrlCheckTest {
                 {
                     // http without creds not rejected
                     p.setDefinition(new CpsFlowDefinition(
-                            "node {\n" +
-                                    "    dir('foo') {\n" +
-                                    "        git url: '" + repoUri + "', changelog: false\n" +
-                                    "    }\n" +
-                                    "}", true));
+                            "node {\n" + "    dir('foo') {\n"
+                                    + "        git url: '"
+                                    + repoUri + "', changelog: false\n" + "    }\n"
+                                    + "}",
+                            true));
                     r.buildAndAssertStatus(Result.SUCCESS, p);
                 }
             });
@@ -252,7 +246,7 @@ class FIPSModeUrlCheckTest {
     void checkoutStepTLSCheck() throws Throwable {
         assumeTrue(DockerClientFactory.instance().isDockerAvailable());
         try (GitHttpServerContainer containerUnderTest =
-                     new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
+                new GitHttpServerContainer(GitServerVersions.V2_45.getDockerImageName())) {
             containerUnderTest.start();
             // need to have at least on revision to avoid build failure
             File tmp = newFolder(directory, "junit");
@@ -274,8 +268,7 @@ class FIPSModeUrlCheckTest {
                 {
                     // http with creds rejected
                     // Intentionally using modern syntax to check compatibility
-                    p.setDefinition(new CpsFlowDefinition(
-                            """
+                    p.setDefinition(new CpsFlowDefinition("""
                             node {
                                 dir('foo') {
                                     checkout scmGit(branches: [[name: 'master']],
@@ -291,16 +284,15 @@ class FIPSModeUrlCheckTest {
                     // http without creds not rejected
                     // Intentionally using old syntax to check compatibility
                     p.setDefinition(new CpsFlowDefinition(
-                            "node {\n" +
-                                    "    dir('foo') {\n" +
-                                    "        checkout([$class: 'GitSCM',\n" +
-                                    "                  branches: [[name: '*/master']],\n" +
-                                    "                  userRemoteConfigs: [[url: '" + repoUri + "']]])\n" +
-                                    "    }\n" +
-                                    "}", true));
+                            "node {\n" + "    dir('foo') {\n"
+                                    + "        checkout([$class: 'GitSCM',\n"
+                                    + "                  branches: [[name: '*/master']],\n"
+                                    + "                  userRemoteConfigs: [[url: '"
+                                    + repoUri + "']]])\n" + "    }\n"
+                                    + "}",
+                            true));
                     r.buildAndAssertStatus(Result.SUCCESS, p);
                 }
-
             });
         }
     }

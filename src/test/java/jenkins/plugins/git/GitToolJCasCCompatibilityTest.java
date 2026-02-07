@@ -1,5 +1,15 @@
 package jenkins.plugins.git;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.beans.HasPropertyWithValue.hasProperty;
+import static org.hamcrest.collection.IsArrayWithSize.arrayWithSize;
+import static org.hamcrest.collection.IsCollectionWithSize.hasSize;
+import static org.hamcrest.core.AllOf.allOf;
+import static org.hamcrest.core.IsEqual.equalTo;
+import static org.hamcrest.core.IsInstanceOf.instanceOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import hudson.plugins.git.GitTool;
 import hudson.tools.BatchCommandInstaller;
 import hudson.tools.CommandInstaller;
@@ -14,16 +24,6 @@ import io.jenkins.plugins.casc.misc.junit.jupiter.AbstractRoundTripTest;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.beans.HasPropertyWithValue.hasProperty;
-import static org.hamcrest.collection.IsArrayWithSize.arrayWithSize;
-import static org.hamcrest.collection.IsCollectionWithSize.hasSize;
-import static org.hamcrest.core.AllOf.allOf;
-import static org.hamcrest.core.IsEqual.equalTo;
-import static org.hamcrest.core.IsInstanceOf.instanceOf;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.hamcrest.MatcherAssert.assertThat;
-
 @WithJenkins
 class GitToolJCasCCompatibilityTest extends AbstractRoundTripTest {
 
@@ -37,21 +37,24 @@ class GitToolJCasCCompatibilityTest extends AbstractRoundTripTest {
         final DescribableList<ToolProperty<?>, ToolPropertyDescriptor> properties = installations[0].getProperties();
         assertThat(properties, hasSize(1));
         final ToolProperty<?> property = properties.get(0);
-        assertThat(((InstallSourceProperty)property).installers,
+        assertThat(
+                ((InstallSourceProperty) property).installers,
                 containsInAnyOrder(
-                        allOf(instanceOf(CommandInstaller.class),
+                        allOf(
+                                instanceOf(CommandInstaller.class),
                                 hasProperty("command", equalTo("install git")),
                                 hasProperty("toolHome", equalTo("/my/path/1")),
                                 hasProperty("label", equalTo("git command"))),
-                        allOf(instanceOf(ZipExtractionInstaller.class),
+                        allOf(
+                                instanceOf(ZipExtractionInstaller.class),
                                 hasProperty("url", equalTo("http://fake.com")),
                                 hasProperty("subdir", equalTo("/my/path/2")),
                                 hasProperty("label", equalTo("git zip"))),
-                        allOf(instanceOf(BatchCommandInstaller.class),
+                        allOf(
+                                instanceOf(BatchCommandInstaller.class),
                                 hasProperty("command", equalTo("run batch command")),
                                 hasProperty("toolHome", equalTo("/my/path/3")),
-                                hasProperty("label", equalTo("git batch")))
-                ));
+                                hasProperty("label", equalTo("git batch")))));
     }
 
     @Override

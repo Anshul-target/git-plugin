@@ -7,8 +7,6 @@ class SparseCheckoutPathTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(SparseCheckoutPath.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(SparseCheckoutPath.class).usingGetClass().verify();
     }
 }

@@ -13,20 +13,15 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 @WithGitSampleRepo
 class WipeWorkspaceWorkflowTest {
 
-        @Test
-        void wipeWorkspaceTriggersDeprecatedWarning(
-                JenkinsRule r,
-                GitSampleRepoRule sampleRepo
-        ) throws Exception {
+    @Test
+    void wipeWorkspaceTriggersDeprecatedWarning(JenkinsRule r, GitSampleRepoRule sampleRepo) throws Exception {
 
-                sampleRepo.init();
+        sampleRepo.init();
 
-                WorkflowJob job =
-                        r.jenkins.createProject(WorkflowJob.class,
-                                "wipe-workspace-deprecated-warning");
+        WorkflowJob job = r.jenkins.createProject(WorkflowJob.class, "wipe-workspace-deprecated-warning");
 
-                job.setDefinition(new CpsFlowDefinition(
-                        """
+        job.setDefinition(
+                new CpsFlowDefinition("""
                         node {
                           checkout(
                             scmGit(
@@ -37,16 +32,13 @@ class WipeWorkspaceWorkflowTest {
                             )
                           )
                         }
-                        """.formatted(sampleRepo.toString().replace("\\", "\\\\")),
-                        true
-                ));
+                        """.formatted(sampleRepo.toString().replace("\\", "\\\\")), true));
 
-                WorkflowRun run = r.buildAndAssertSuccess(job);
+        WorkflowRun run = r.buildAndAssertSuccess(job);
 
-                r.waitForMessage(
-                        "DEPRECATED: The 'Wipe out repository & force clone' extension is deprecated for Pipeline jobs. "
-                                + "Pipeline users should use the deleteDir() step instead.",
-                        run
-                );
-        }
+        r.waitForMessage(
+                "DEPRECATED: The 'Wipe out repository & force clone' extension is deprecated for Pipeline jobs. "
+                        + "Pipeline users should use the deleteDir() step instead.",
+                run);
+    }
 }

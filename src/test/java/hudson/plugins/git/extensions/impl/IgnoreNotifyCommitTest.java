@@ -7,8 +7,6 @@ class IgnoreNotifyCommitTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(IgnoreNotifyCommit.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(IgnoreNotifyCommit.class).usingGetClass().verify();
     }
 }

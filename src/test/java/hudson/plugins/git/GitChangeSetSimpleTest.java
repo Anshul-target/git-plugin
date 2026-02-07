@@ -1,18 +1,16 @@
 package hudson.plugins.git;
 
-import hudson.scm.EditType;
-import org.junit.jupiter.api.BeforeEach;
-
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import org.junit.jupiter.api.Test;
-
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import hudson.scm.EditType;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -63,41 +61,42 @@ class GitChangeSetSimpleTest {
         Collection<GitChangeSet.Path> actualPaths = changeSet.getPaths();
         assertEquals(6, actualPaths.size());
         for (GitChangeSet.Path path : actualPaths) {
-            if (null != path.getPath()) switch (path.getPath()) {
-                case "src/test/add.file":
-                    assertEquals(EditType.ADD, path.getEditType());
-                    assertNull(path.getSrc());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getDst());
-                    break;
-                case "src/test/deleted.file":
-                    assertEquals(EditType.DELETE, path.getEditType());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
-                    assertNull(path.getDst());
-                    break;
-                case "src/test/modified.file":
-                    assertEquals(EditType.EDIT, path.getEditType());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
-                    assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
-                    break;
-                case "src/test/renamedFrom.file":
-                    assertEquals(EditType.DELETE, path.getEditType());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
-                    assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
-                    break;
-                case "src/test/renamedTo.file":
-                    assertEquals(EditType.ADD, path.getEditType());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
-                    assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
-                    break;
-                case "src/test/copyOf.file":
-                    assertEquals(EditType.ADD, path.getEditType());
-                    assertEquals("bc234def567abc890def123abc456def789abc01", path.getSrc());
-                    assertEquals("123abc456def789abc012def345abc678def901a", path.getDst());
-                    break;
-                default:
-                    fail("Unrecognized path.");
-                    break;
-            }
+            if (null != path.getPath())
+                switch (path.getPath()) {
+                    case "src/test/add.file":
+                        assertEquals(EditType.ADD, path.getEditType());
+                        assertNull(path.getSrc());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getDst());
+                        break;
+                    case "src/test/deleted.file":
+                        assertEquals(EditType.DELETE, path.getEditType());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
+                        assertNull(path.getDst());
+                        break;
+                    case "src/test/modified.file":
+                        assertEquals(EditType.EDIT, path.getEditType());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
+                        assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
+                        break;
+                    case "src/test/renamedFrom.file":
+                        assertEquals(EditType.DELETE, path.getEditType());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
+                        assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
+                        break;
+                    case "src/test/renamedTo.file":
+                        assertEquals(EditType.ADD, path.getEditType());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getSrc());
+                        assertEquals("bc234def567abc890def123abc456def789abc01", path.getDst());
+                        break;
+                    case "src/test/copyOf.file":
+                        assertEquals(EditType.ADD, path.getEditType());
+                        assertEquals("bc234def567abc890def123abc456def789abc01", path.getSrc());
+                        assertEquals("123abc456def789abc012def345abc678def901a", path.getDst());
+                        break;
+                    default:
+                        fail("Unrecognized path.");
+                        break;
+                }
         }
     }
 
@@ -124,12 +123,16 @@ class GitChangeSetSimpleTest {
 
     @Test
     void testGetAuthorName() {
-        assertEquals(useAuthorName ? GitChangeSetUtil.AUTHOR_NAME : GitChangeSetUtil.COMMITTER_NAME, changeSet.getAuthorName());
+        assertEquals(
+                useAuthorName ? GitChangeSetUtil.AUTHOR_NAME : GitChangeSetUtil.COMMITTER_NAME,
+                changeSet.getAuthorName());
     }
 
     @Test
     void testGetDate() {
-        assertEquals(useAuthorName ? GitChangeSetUtil.AUTHOR_DATE_FORMATTED : GitChangeSetUtil.COMMITTER_DATE_FORMATTED, changeSet.getDate());
+        assertEquals(
+                useAuthorName ? GitChangeSetUtil.AUTHOR_DATE_FORMATTED : GitChangeSetUtil.COMMITTER_DATE_FORMATTED,
+                changeSet.getDate());
     }
 
     @Test
@@ -150,7 +153,9 @@ class GitChangeSetSimpleTest {
     @Test
     void testGetComment() {
         String changeComment = changeSet.getComment();
-        assertTrue(changeComment.startsWith(GitChangeSetUtil.COMMENT), "Comment '" + changeComment + "' does not start with '" + GitChangeSetUtil.COMMENT + "'");
+        assertTrue(
+                changeComment.startsWith(GitChangeSetUtil.COMMENT),
+                "Comment '" + changeComment + "' does not start with '" + GitChangeSetUtil.COMMENT + "'");
     }
 
     @Test
@@ -174,8 +179,7 @@ class GitChangeSetSimpleTest {
         final String expectedLineContent = "commit ";
         ArrayList<String> lines = new ArrayList<>();
         lines.add(expectedLineContent);
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                                                  () -> new GitChangeSet(lines, true));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> new GitChangeSet(lines, true));
         assertThat(e.getMessage(), containsString("Commit has no ID[" + expectedLineContent + "]"));
     }
 }

@@ -1,15 +1,12 @@
 package hudson.plugins.git.browser;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import hudson.EnvVars;
 import hudson.model.TaskListener;
 import hudson.plugins.git.GitChangeLogParser;
 import hudson.plugins.git.GitChangeSet;
 import hudson.plugins.git.GitChangeSet.Path;
-import org.junit.jupiter.api.Test;
-
-import org.jenkinsci.plugins.gitclient.Git;
-import org.jenkinsci.plugins.gitclient.GitClient;
-
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -17,8 +14,9 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.jenkinsci.plugins.gitclient.Git;
+import org.jenkinsci.plugins.gitclient.GitClient;
+import org.junit.jupiter.api.Test;
 
 class RhodeCodeTest {
 
@@ -27,12 +25,12 @@ class RhodeCodeTest {
 
     @Test
     void testGetUrl() throws IOException {
-        assertEquals(RHODECODE_URL  + "/", String.valueOf(rhodecode.getUrl()));
+        assertEquals(RHODECODE_URL + "/", String.valueOf(rhodecode.getUrl()));
     }
 
     @Test
     void testGetUrlForRepoWithTrailingSlash() throws IOException {
-        assertEquals(RHODECODE_URL  + "/", String.valueOf(new RhodeCode(RHODECODE_URL + "/").getUrl()));
+        assertEquals(RHODECODE_URL + "/", String.valueOf(new RhodeCode(RHODECODE_URL + "/").getUrl()));
     }
 
     @Test
@@ -45,23 +43,32 @@ class RhodeCodeTest {
     void testGetDiffLinkPath() throws Exception {
         final HashMap<String, Path> pathMap = createPathMap("rawchangelog");
         final Path modified1 = pathMap.get("src/main/java/hudson/plugins/git/browser/GithubWeb.java");
-        assertEquals(RHODECODE_URL + "/diff/src/main/java/hudson/plugins/git/browser/GithubWeb.java?diff2=f28f125f4cc3e5f6a32daee6a26f36f7b788b8ff&diff1=396fc230a3db05c427737aa5c2eb7856ba72b05d&diff=diff+to+revision", rhodecode.getDiffLink(modified1).toString());
+        assertEquals(
+                RHODECODE_URL
+                        + "/diff/src/main/java/hudson/plugins/git/browser/GithubWeb.java?diff2=f28f125f4cc3e5f6a32daee6a26f36f7b788b8ff&diff1=396fc230a3db05c427737aa5c2eb7856ba72b05d&diff=diff+to+revision",
+                rhodecode.getDiffLink(modified1).toString());
         // For added files returns a link to the commit.
         final Path added = pathMap.get("src/main/java/hudson/plugins/git/browser/GithubWeb.java");
-        assertEquals(RHODECODE_URL + "/diff/src/main/java/hudson/plugins/git/browser/GithubWeb.java?diff2=f28f125f4cc3e5f6a32daee6a26f36f7b788b8ff&diff1=396fc230a3db05c427737aa5c2eb7856ba72b05d&diff=diff+to+revision", rhodecode.getDiffLink(added).toString());
+        assertEquals(
+                RHODECODE_URL
+                        + "/diff/src/main/java/hudson/plugins/git/browser/GithubWeb.java?diff2=f28f125f4cc3e5f6a32daee6a26f36f7b788b8ff&diff1=396fc230a3db05c427737aa5c2eb7856ba72b05d&diff=diff+to+revision",
+                rhodecode.getDiffLink(added).toString());
     }
 
     @Test
     void testGetFileLinkPath() throws Exception {
-        final HashMap<String,Path> pathMap = createPathMap("rawchangelog");
+        final HashMap<String, Path> pathMap = createPathMap("rawchangelog");
         final Path path = pathMap.get("src/main/java/hudson/plugins/git/browser/GithubWeb.java");
         final URL fileLink = rhodecode.getFileLink(path);
-        assertEquals(RHODECODE_URL  + "/files/396fc230a3db05c427737aa5c2eb7856ba72b05d/src/main/java/hudson/plugins/git/browser/GithubWeb.java", String.valueOf(fileLink));
+        assertEquals(
+                RHODECODE_URL
+                        + "/files/396fc230a3db05c427737aa5c2eb7856ba72b05d/src/main/java/hudson/plugins/git/browser/GithubWeb.java",
+                String.valueOf(fileLink));
     }
 
     @Test
     void testGetFileLinkPathForDeletedFile() throws Exception {
-        final HashMap<String,Path> pathMap = createPathMap("rawchangelog-with-deleted-file");
+        final HashMap<String, Path> pathMap = createPathMap("rawchangelog-with-deleted-file");
         final Path path = pathMap.get("bar");
         final URL fileLink = rhodecode.getFileLink(path);
         assertEquals(RHODECODE_URL + "/files/b547aa10c3f06710c6fdfcdb2a9149c81662923b/bar", String.valueOf(fileLink));
@@ -71,9 +78,13 @@ class RhodeCodeTest {
 
     private GitChangeSet createChangeSet(String rawchangelogpath) throws Exception {
         /* Use randomly selected git client implementation since the client implementation should not change result */
-        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars()).in(new File(".")).using(random.nextBoolean() ? null : "jgit").getClient();
+        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars())
+                .in(new File("."))
+                .using(random.nextBoolean() ? null : "jgit")
+                .getClient();
         final GitChangeLogParser logParser = new GitChangeLogParser(gitClient, false);
-        final List<GitChangeSet> changeSetList = logParser.parse(RhodeCodeTest.class.getResourceAsStream(rawchangelogpath));
+        final List<GitChangeSet> changeSetList =
+                logParser.parse(RhodeCodeTest.class.getResourceAsStream(rawchangelogpath));
         return changeSetList.get(0);
     }
 

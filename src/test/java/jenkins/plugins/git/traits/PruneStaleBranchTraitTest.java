@@ -1,5 +1,8 @@
 package jenkins.plugins.git.traits;
 
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+
 import hudson.model.TaskListener;
 import jenkins.plugins.git.GitSCMSourceContext;
 import jenkins.scm.api.SCMHeadObserver;
@@ -8,9 +11,6 @@ import jenkins.scm.api.SCMSourceCriteria;
 import jenkins.scm.api.trait.SCMSourceContext;
 import jenkins.scm.api.trait.SCMSourceRequest;
 import org.junit.jupiter.api.Test;
-
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
 import org.jvnet.hudson.test.Issue;
 
 /**

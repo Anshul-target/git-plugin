@@ -1,25 +1,21 @@
 package hudson.plugins.git.util;
 
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.model.Api;
 import hudson.model.Result;
 import hudson.plugins.git.Branch;
 import hudson.plugins.git.Revision;
 import hudson.plugins.git.UserRemoteConfig;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Random;
-
 import nl.jqno.equalsverifier.EqualsVerifier;
 import nl.jqno.equalsverifier.Warning;
-import org.junit.jupiter.api.BeforeEach;
-
 import org.eclipse.jgit.lib.ObjectId;
-
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
-
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
 
@@ -262,7 +258,9 @@ class BuildDataTest {
     @Test
     void testToStringNonNullSCMBuildData() {
         BuildData nonNullSCM = new BuildData("gitless");
-        assertThat(nonNullSCM.toString(), endsWith("[scmName=gitless,remoteUrls=[],buildsByBranchName={},lastBuild=null]"));
+        assertThat(
+                nonNullSCM.toString(),
+                endsWith("[scmName=gitless,remoteUrls=[],buildsByBranchName={},lastBuild=null]"));
     }
 
     @Test
@@ -394,31 +392,32 @@ class BuildDataTest {
         final String TRAILING_SLASH_URL = simpleURL + "/";
         BuildData trailingSlash = new BuildData("git-" + TRAILING_SLASH_URL);
         trailingSlash.addRemoteUrl(TRAILING_SLASH_URL);
-        assertTrue(trailingSlash.similarTo(simple),
-                "Trailing slash not similar to simple URL " + TRAILING_SLASH_URL);
+        assertTrue(trailingSlash.similarTo(simple), "Trailing slash not similar to simple URL " + TRAILING_SLASH_URL);
 
         final String TRAILING_SLASHES_URL = TRAILING_SLASH_URL + "//";
         BuildData trailingSlashes = new BuildData("git-" + TRAILING_SLASHES_URL);
         trailingSlashes.addRemoteUrl(TRAILING_SLASHES_URL);
-        assertTrue(trailingSlashes.similarTo(simple),
+        assertTrue(
+                trailingSlashes.similarTo(simple),
                 "Trailing slashes not similar to simple URL " + TRAILING_SLASHES_URL);
 
         final String DOT_GIT_URL = simpleURL + ".git";
         BuildData dotGit = new BuildData("git-" + DOT_GIT_URL);
         dotGit.addRemoteUrl(DOT_GIT_URL);
-        assertTrue(dotGit.similarTo(simple),
-                "Dot git not similar to simple URL " + DOT_GIT_URL);
+        assertTrue(dotGit.similarTo(simple), "Dot git not similar to simple URL " + DOT_GIT_URL);
 
         final String DOT_GIT_TRAILING_SLASH_URL = DOT_GIT_URL + "/";
         BuildData dotGitTrailingSlash = new BuildData("git-" + DOT_GIT_TRAILING_SLASH_URL);
         dotGitTrailingSlash.addRemoteUrl(DOT_GIT_TRAILING_SLASH_URL);
-        assertTrue(dotGitTrailingSlash.similarTo(dotGit),
+        assertTrue(
+                dotGitTrailingSlash.similarTo(dotGit),
                 "Dot git trailing slash not similar to dot git URL " + DOT_GIT_TRAILING_SLASH_URL);
 
         final String DOT_GIT_TRAILING_SLASHES_URL = DOT_GIT_TRAILING_SLASH_URL + "///";
         BuildData dotGitTrailingSlashes = new BuildData("git-" + DOT_GIT_TRAILING_SLASHES_URL);
         dotGitTrailingSlashes.addRemoteUrl(DOT_GIT_TRAILING_SLASHES_URL);
-        assertTrue(dotGitTrailingSlashes.similarTo(dotGit),
+        assertTrue(
+                dotGitTrailingSlashes.similarTo(dotGit),
                 "Dot git trailing slashes not similar to dot git URL " + DOT_GIT_TRAILING_SLASHES_URL);
     }
 
@@ -482,7 +481,9 @@ class BuildDataTest {
         BuildData dataSCM = new BuildData("scm");
         assertFalse(dataSCM.similarTo(data), "Object similar to data with SCM name");
         assertTrue(dataSCM.similarTo(new BuildData("abc")), "Object with SCM name not similar to data with SCM name");
-        assertTrue(dataSCM.similarTo(new BuildData("abc", emptyList)), "Object with SCM name not similar to data with SCM name & empty");
+        assertTrue(
+                dataSCM.similarTo(new BuildData("abc", emptyList)),
+                "Object with SCM name not similar to data with SCM name & empty");
 
         // Cloned object equals original object
         BuildData dataClone = data.clone();
@@ -575,5 +576,45 @@ class BuildDataTest {
         assertEquals(emptyData.hashCode(), emptyData.hashCode());
         emptyData.remoteUrls = null;
         assertEquals(emptyData.hashCode(), emptyData.hashCode());
+    }
+
+    @Test
+    void testGetRepositoryBrowserUrlWithNullUrl() {
+        String result = data.getRepositoryBrowserUrl(null);
+        assertNull(result, "Null URL should return null");
+    }
+
+    @Test
+    void testGetRepositoryBrowserUrlWithoutOwningRun() {
+        // When there's no owning run, should return the original URL
+        String sshUrl = "git@github.com:jenkinsci/git-plugin.git";
+        String result = data.getRepositoryBrowserUrl(sshUrl);
+        assertThat(result, is(sshUrl));
+    }
+
+    @Test
+    void testGetRepositoryBrowserUrlWithHttpsUrl() {
+        // HTTPS URLs should be returned as-is when no run context
+        String httpsUrl = "https://github.com/jenkinsci/git-plugin.git";
+        String result = data.getRepositoryBrowserUrl(httpsUrl);
+        assertThat(result, is(httpsUrl));
+    }
+
+    @Test
+    void testGetRepositoryBrowserUrlWithSshUrl() {
+        // SSH URLs should be returned as-is when no run context
+        String sshUrl = "git@github.com:jenkinsci/git-plugin.git";
+        String result = data.getRepositoryBrowserUrl(sshUrl);
+        assertThat(result, is(sshUrl));
+    }
+
+    @Test
+    void testGetGitSCMReturnsNullWithoutRun() {
+        // getGitSCM should return null when there's no owning run
+        // This tests the private method indirectly through getRepositoryBrowserUrl
+        String testUrl = "git@github.com:jenkinsci/git-plugin.git";
+        String result = data.getRepositoryBrowserUrl(testUrl);
+        // Should return original URL since there's no SCM to get browser from
+        assertThat(result, is(testUrl));
     }
 }

@@ -1,5 +1,7 @@
 package jenkins.plugins.git;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+
 import hudson.plugins.git.GitSCM;
 import hudson.scm.SCM;
 import io.jenkins.plugins.casc.misc.junit.jupiter.AbstractRoundTripTest;
@@ -10,9 +12,6 @@ import org.jenkinsci.plugins.workflow.libs.SCMRetriever;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
-
-import static org.hamcrest.MatcherAssert.assertThat;
-
 @WithJenkins
 class GitJCasCCompatibilityTest extends AbstractRoundTripTest {
 
@@ -20,7 +19,7 @@ class GitJCasCCompatibilityTest extends AbstractRoundTripTest {
     protected void assertConfiguredAsExpected(JenkinsRule rule, String s) {
         LibraryRetriever retriever = GlobalLibraries.get().getLibraries().get(0).getRetriever();
         assertThat(retriever, CoreMatchers.instanceOf(SCMRetriever.class));
-        SCM scm =  ((SCMRetriever) retriever).getScm();
+        SCM scm = ((SCMRetriever) retriever).getScm();
         assertThat(scm, CoreMatchers.instanceOf(GitSCM.class));
     }
 

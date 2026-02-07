@@ -1,26 +1,22 @@
 package hudson.plugins.git.extensions.impl;
 
-import hudson.model.FreeStyleProject;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.model.FreeStyleProject;
 import hudson.plugins.git.GitChangeSet;
 import hudson.plugins.git.TestGitRepo;
 import hudson.plugins.git.extensions.GitSCMExtension;
 import hudson.plugins.git.extensions.GitSCMExtensionTest;
 import hudson.plugins.git.util.BuildData;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
-
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-
 import org.mockito.Mockito;
 
 // NOTE: isRevExcluded generally returns null instead of false
@@ -46,7 +42,6 @@ class PathRestrictionTest {
             }
             return result;
         }
-
     }
 
     @Nested
@@ -60,7 +55,9 @@ class PathRestrictionTest {
         @Test
         void test() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("foo/foo.txt", "bar/bar.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
 
@@ -75,10 +72,11 @@ class PathRestrictionTest {
         @Test
         void test() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>());
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
-
 
     @Nested
     class BasicExcludeTest extends PathRestrictionExtensionTest {
@@ -91,13 +89,17 @@ class PathRestrictionTest {
         @Test
         void testMiss() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("foo/foo.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
 
         @Test
         void testMatch() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("bar/bar.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
 
@@ -112,16 +114,19 @@ class PathRestrictionTest {
         @Test
         void testMatch() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("foo/foo.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
 
         @Test
         void testMiss() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("bar/bar.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
-
 
     @Nested
     class MultiExcludeTest extends PathRestrictionExtensionTest {
@@ -134,21 +139,33 @@ class PathRestrictionTest {
         @Test
         void testAccept() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("foo/foo.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("foo/foo.txt", "foo.foo", "README.mdown")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("docs.txt", "more-docs.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("a/really/long/path/file.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
 
         @Test
         void testReject() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("bar/bar.txt", "foo.bax")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("bar/docs.txt", "bar/more-docs.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
 
@@ -162,24 +179,39 @@ class PathRestrictionTest {
 
         @Test
         void testAccept() throws Exception {
-            GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("foo/foo.txt", "something/else")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            GitChangeSet commit =
+                    new FakePathGitChangeSet(new HashSet<>(Arrays.asList("foo/foo.txt", "something/else")));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("foo/foo.txt", "foo.foo", "README.mdown")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("docs.txt", "qux/more-docs.txt")));
-            assertNull(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertNull(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
 
         @Test
         void testReject() throws Exception {
             GitChangeSet commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("bar/bar.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("bar/bar.txt", "bar.bar", "README.mdown")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Arrays.asList("docs.txt", "more-docs.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
             commit = new FakePathGitChangeSet(new HashSet<>(Collections.singletonList("a/really/long/path/file.txt")));
-            assertTrue(getExtension().isRevExcluded((hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
+            assertTrue(getExtension()
+                    .isRevExcluded(
+                            (hudson.plugins.git.GitSCM) project.getScm(), repo.git, commit, listener, mockBuildData));
         }
     }
 }

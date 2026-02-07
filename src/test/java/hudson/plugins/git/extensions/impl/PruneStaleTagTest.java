@@ -23,16 +23,24 @@
  *
  */
 package hudson.plugins.git.extensions.impl;
+
 import static hudson.Functions.isWindows;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import hudson.EnvVars;
+import hudson.model.Run;
+import hudson.model.TaskListener;
+import hudson.plugins.git.GitSCM;
+import hudson.util.LogTaskListener;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.apache.commons.io.FileUtils;
 import org.jenkinsci.plugins.gitclient.GitClient;
@@ -40,16 +48,6 @@ import org.jenkinsci.plugins.gitclient.TestCliGitAPIImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
-
-import hudson.EnvVars;
-import hudson.model.Run;
-import hudson.model.TaskListener;
-import hudson.plugins.git.GitSCM;
-import hudson.util.LogTaskListener;
 
 class PruneStaleTagTest {
 
@@ -83,22 +81,31 @@ class PruneStaleTagTest {
         remoteClient.tag(tagName, tagComment);
 
         // clone remote repository to workspace
-        GitClient localClient =  cloneRepository(remoteRepo);
+        GitClient localClient = cloneRepository(remoteRepo);
         localClient.config(GitClient.ConfigLevel.LOCAL, "commit.gpgsign", "false");
         localClient.config(GitClient.ConfigLevel.LOCAL, "tag.gpgSign", "false");
         GitSCM scm = new GitSCM(localClient.getRemoteUrl("origin"));
         PruneStaleTag extension = new PruneStaleTag(true);
 
         // get remote SHA1 for the tag
-        String remoteTagHash = remoteClient.getTags().stream().filter(t -> tagName.equals(t.getName())).findFirst().get().getSHA1String();
+        String remoteTagHash = remoteClient.getTags().stream()
+                .filter(t -> tagName.equals(t.getName()))
+                .findFirst()
+                .get()
+                .getSHA1String();
 
         FileUtils.touch(new File(localClient.getWorkTree().getRemote(), "localTest"));
         localClient.add("localTest");
         localClient.commit("more commits");
         localClient.deleteTag(tagName);
         localClient.tag(tagName, tagComment);
-        String localHashTag = localClient.getTags().stream().filter(t -> tagName.equals(t.getName())).findFirst().get().getSHA1String();
-        assertNotEquals(remoteTagHash, localHashTag, "pre validation failed, local tag must not be the same than remote");
+        String localHashTag = localClient.getTags().stream()
+                .filter(t -> tagName.equals(t.getName()))
+                .findFirst()
+                .get()
+                .getSHA1String();
+        assertNotEquals(
+                remoteTagHash, localHashTag, "pre validation failed, local tag must not be the same than remote");
 
         extension.decorateFetchCommand(scm, run, localClient, listener, null);
         assertFalse(localClient.tagExists(tagName), "local tag differ from remote tag and is not pruned");
@@ -117,7 +124,7 @@ class PruneStaleTagTest {
         GitClient remoteClient = initRepository(remoteRepo);
 
         // clone remote repository to workspace
-        GitClient localClient =  cloneRepository(remoteRepo);
+        GitClient localClient = cloneRepository(remoteRepo);
 
         GitSCM scm = new GitSCM(localClient.getRemoteUrl("origin"));
         PruneStaleTag extension = new PruneStaleTag(true);
@@ -146,7 +153,7 @@ class PruneStaleTagTest {
         remoteClient.tag(tagName, tagComment);
 
         // clone remote repository to workspace
-        GitClient localClient =  cloneRepository(remoteRepo);
+        GitClient localClient = cloneRepository(remoteRepo);
 
         GitSCM scm = new GitSCM(localClient.getRemoteUrl("origin"));
         PruneStaleTag extension = new PruneStaleTag(true);
@@ -171,7 +178,7 @@ class PruneStaleTagTest {
         remoteClient.tag(tagName, tagComment);
 
         // clone remote repository to workspace
-        GitClient localClient =  cloneRepository(remoteRepo);
+        GitClient localClient = cloneRepository(remoteRepo);
 
         GitSCM scm = new GitSCM(localClient.getRemoteUrl("origin"));
         PruneStaleTag extension = new PruneStaleTag(true);
@@ -190,7 +197,7 @@ class PruneStaleTagTest {
         initRepository(remoteRepo);
 
         // clone remote repository to workspace
-        GitClient localClient =  cloneRepository(remoteRepo);
+        GitClient localClient = cloneRepository(remoteRepo);
 
         // create a local branch that should not be pruned with tags
         String branchName = "localBranch";
@@ -201,7 +208,9 @@ class PruneStaleTagTest {
         PruneStaleTag extension = new PruneStaleTag(true);
         extension.decorateFetchCommand(scm, run, localClient, listener, null);
 
-        assertTrue(localClient.getBranches().stream().anyMatch(b -> branchName.equals(b.getName())), "Local branches must not be pruned");
+        assertTrue(
+                localClient.getBranches().stream().anyMatch(b -> branchName.equals(b.getName())),
+                "Local branches must not be pruned");
     }
 
     private GitClient newGitClient(File localRepo) {

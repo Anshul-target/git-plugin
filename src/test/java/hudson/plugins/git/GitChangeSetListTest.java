@@ -23,19 +23,17 @@
  */
 package hudson.plugins.git;
 
-import hudson.model.Run;
-import hudson.scm.RepositoryBrowser;
-import org.junit.jupiter.api.BeforeEach;
-
-import java.util.Iterator;
-import java.util.List;
-import java.util.ArrayList;
-
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import hudson.model.Run;
+import hudson.scm.RepositoryBrowser;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class GitChangeSetListTest {

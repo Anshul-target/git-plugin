@@ -1,18 +1,17 @@
 package hudson.plugins.git;
 
-import hudson.EnvVars;
-import hudson.model.TaskListener;
-import org.jenkinsci.plugins.gitclient.CliGitAPIImpl;
-import org.jenkinsci.plugins.gitclient.Git;
-import org.jenkinsci.plugins.gitclient.GitClient;
-import org.jenkinsci.plugins.gitclient.JGitAPIImpl;
-
-import java.io.File;
-import java.io.FileWriter;
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+import hudson.EnvVars;
+import hudson.model.TaskListener;
+import java.io.File;
+import java.io.FileWriter;
+import org.jenkinsci.plugins.gitclient.CliGitAPIImpl;
+import org.jenkinsci.plugins.gitclient.Git;
+import org.jenkinsci.plugins.gitclient.GitClient;
+import org.jenkinsci.plugins.gitclient.JGitAPIImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,13 +23,17 @@ class GitChangeLogParserTest {
     @TempDir
     private File tmpFolder;
 
-    private final String firstMessageTruncated = "123456789 123456789 123456789 123456789 123456789 123456789 123456789 1";
+    private final String firstMessageTruncated =
+            "123456789 123456789 123456789 123456789 123456789 123456789 123456789 1";
     private final String firstMessage = firstMessageTruncated + " 345 789";
 
     /* Test duplicate changes filtered from parsed CLI git change set list. */
     @Test
     void testDuplicatesFilteredCliGit() throws Exception {
-        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars()).using("Default").in(new File(".")).getClient();
+        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars())
+                .using("Default")
+                .in(new File("."))
+                .getClient();
         assertThat(gitClient, instanceOf(CliGitAPIImpl.class));
         /* JENKINS-29977 notes that CLI git impl truncates summary message - confirm default behavior retained */
         generateDuplicateChanges(gitClient, firstMessageTruncated);
@@ -39,7 +42,10 @@ class GitChangeLogParserTest {
     /* Test duplicate changes filtered from parsed JGit change set list. */
     @Test
     void testDuplicatesFilteredJGit() throws Exception {
-        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars()).using("jgit").in(new File(".")).getClient();
+        GitClient gitClient = Git.with(TaskListener.NULL, new EnvVars())
+                .using("jgit")
+                .in(new File("."))
+                .getClient();
         assertThat(gitClient, instanceOf(JGitAPIImpl.class));
         /* JENKINS-29977 notes that JGit impl retains full summary message - confirm default behavior retained */
         generateDuplicateChanges(gitClient, firstMessage);

@@ -1,5 +1,8 @@
 package hudson.plugins.git.extensions.impl;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+
 import hudson.EnvVars;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
@@ -7,19 +10,14 @@ import hudson.model.Result;
 import hudson.plugins.git.TestGitRepo;
 import hudson.plugins.git.extensions.GitSCMExtension;
 import hudson.plugins.git.extensions.GitSCMExtensionTest;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import nl.jqno.equalsverifier.EqualsVerifier;
-import org.junit.jupiter.api.Test;
-
 import org.jenkinsci.plugins.gitclient.Git;
 import org.jenkinsci.plugins.gitclient.GitClient;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.WithoutJenkins;
-
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.hasItem;
 
 class WipeWorkspaceTest extends GitSCMExtensionTest {
 
@@ -55,9 +53,7 @@ class WipeWorkspaceTest extends GitSCMExtensionTest {
     @Test
     @WithoutJenkins
     void equalsContract() {
-        EqualsVerifier.forClass(WipeWorkspace.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(WipeWorkspace.class).usingGetClass().verify();
     }
 
     private static File newFolder(File root, String... subDirs) throws IOException {

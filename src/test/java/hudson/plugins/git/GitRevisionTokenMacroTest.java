@@ -23,17 +23,17 @@
  */
 package hudson.plugins.git;
 
-import hudson.model.AbstractBuild;
-import hudson.model.TaskListener;
-import hudson.plugins.git.util.BuildData;
-import org.junit.jupiter.api.BeforeEach;
-
-import org.eclipse.jgit.lib.ObjectId;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
+
+import hudson.model.AbstractBuild;
+import hudson.model.TaskListener;
+import hudson.plugins.git.util.BuildData;
+import org.eclipse.jgit.lib.ObjectId;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 class GitRevisionTokenMacroTest {
 
@@ -56,9 +56,11 @@ class GitRevisionTokenMacroTest {
 
     @Test
     void testEvaluate() throws Exception {
-        assertThrows(NullPointerException.class, () ->
-            // Real test in GitSCMTest#testBasicRemotePoll
-            tokenMacro.evaluate(null, TaskListener.NULL, "GIT_REVISION"));
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        // Real test in GitSCMTest#testBasicRemotePoll
+                        tokenMacro.evaluate(null, TaskListener.NULL, "GIT_REVISION"));
     }
 
     @Test
@@ -99,6 +101,8 @@ class GitRevisionTokenMacroTest {
         AbstractBuild build = Mockito.mock(AbstractBuild.class);
         Mockito.when(build.getAction(BuildData.class)).thenReturn(buildData);
         tokenMacro.length = 8;
-        assertThat(tokenMacro.evaluate(build, TaskListener.NULL, "GIT_REVISION"), is(revision.getSha1String().substring(0, 8)));
+        assertThat(
+                tokenMacro.evaluate(build, TaskListener.NULL, "GIT_REVISION"),
+                is(revision.getSha1String().substring(0, 8)));
     }
 }

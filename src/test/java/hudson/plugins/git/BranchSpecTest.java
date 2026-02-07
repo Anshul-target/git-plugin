@@ -1,13 +1,11 @@
 package hudson.plugins.git;
 
-import hudson.EnvVars;
-import org.junit.jupiter.api.Test;
-
-import java.util.HashMap;
 import static org.junit.jupiter.api.Assertions.*;
 
+import hudson.EnvVars;
+import java.util.HashMap;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
-
 
 class BranchSpecTest {
 
@@ -18,39 +16,38 @@ class BranchSpecTest {
         assertFalse(l.matches("origin/something/master"));
         assertTrue(l.matches("master"));
         assertFalse(l.matches("dev"));
-        
-        
+
         BranchSpec est = new BranchSpec("origin/*/dev");
-        
+
         assertFalse(est.matches("origintestdev"));
         assertTrue(est.matches("origin/test/dev"));
         assertFalse(est.matches("origin/test/release"));
         assertFalse(est.matches("origin/test/something/release"));
-        
+
         BranchSpec s = new BranchSpec("origin/*");
-        
+
         assertTrue(s.matches("origin/master"));
-      
+
         BranchSpec m = new BranchSpec("**/magnayn/*");
-        
+
         assertTrue(m.matches("origin/magnayn/b1"));
         assertTrue(m.matches("remote/origin/magnayn/b1"));
         assertTrue(m.matches("remotes/origin/magnayn/b1"));
-      
+
         BranchSpec n = new BranchSpec("*/my.branch/*");
-        
+
         assertTrue(n.matches("origin/my.branch/b1"));
         assertFalse(n.matches("origin/my-branch/b1"));
         assertFalse(n.matches("remote/origin/my.branch/b1"));
         assertTrue(n.matches("remotes/origin/my.branch/b1"));
-      
+
         BranchSpec o = new BranchSpec("**");
-        
+
         assertTrue(o.matches("origin/my.branch/b1"));
         assertTrue(o.matches("origin/my-branch/b1"));
         assertTrue(o.matches("remote/origin/my.branch/b1"));
         assertTrue(o.matches("remotes/origin/my.branch/b1"));
-      
+
         BranchSpec p = new BranchSpec("*");
 
         assertTrue(p.matches("origin/x"));
@@ -75,7 +72,6 @@ class BranchSpecTest {
         assertFalse(l.matches("origin/something/master", env));
         assertTrue(l.matches("master", env));
         assertFalse(l.matches("dev", env));
-
 
         BranchSpec est = new BranchSpec("${origin}/*/${dev}");
 
@@ -119,8 +115,8 @@ class BranchSpecTest {
 
     @Test
     void testEmptyName() {
-    	BranchSpec branchSpec = new BranchSpec("");
-    	assertEquals("**",branchSpec.getName());
+        BranchSpec branchSpec = new BranchSpec("");
+        assertEquals("**", branchSpec.getName());
     }
 
     @Test
@@ -132,44 +128,44 @@ class BranchSpecTest {
 
     @Test
     void testNameTrimming() {
-    	BranchSpec branchSpec = new BranchSpec(" master ");
-    	assertEquals("master",branchSpec.getName());
-    	branchSpec.setName(" other ");
-    	assertEquals("other",branchSpec.getName());
+        BranchSpec branchSpec = new BranchSpec(" master ");
+        assertEquals("master", branchSpec.getName());
+        branchSpec.setName(" other ");
+        assertEquals("other", branchSpec.getName());
     }
 
     @Test
     void testUsesRefsHeads() {
-    	BranchSpec m = new BranchSpec("refs/heads/j*n*");
-    	assertTrue(m.matches("refs/heads/jenkins"));
-    	assertTrue(m.matches("refs/heads/jane"));
-    	assertTrue(m.matches("refs/heads/jones"));
+        BranchSpec m = new BranchSpec("refs/heads/j*n*");
+        assertTrue(m.matches("refs/heads/jenkins"));
+        assertTrue(m.matches("refs/heads/jane"));
+        assertTrue(m.matches("refs/heads/jones"));
 
-    	assertFalse(m.matches("origin/jenkins"));
-    	assertFalse(m.matches("remote/origin/jane"));
+        assertFalse(m.matches("origin/jenkins"));
+        assertFalse(m.matches("remote/origin/jane"));
     }
 
     @Test
     void testUsesJavaPatternDirectlyIfPrefixedWithColon() {
-    	BranchSpec m = new BranchSpec(":^(?!(origin/prefix)).*");
-    	assertTrue(m.matches("origin"));
-    	assertTrue(m.matches("origin/master"));
-    	assertTrue(m.matches("origin/feature"));
+        BranchSpec m = new BranchSpec(":^(?!(origin/prefix)).*");
+        assertTrue(m.matches("origin"));
+        assertTrue(m.matches("origin/master"));
+        assertTrue(m.matches("origin/feature"));
 
-    	assertFalse(m.matches("origin/prefix_123"));
-    	assertFalse(m.matches("origin/prefix"));
-    	assertFalse(m.matches("origin/prefix-abc"));
+        assertFalse(m.matches("origin/prefix_123"));
+        assertFalse(m.matches("origin/prefix"));
+        assertFalse(m.matches("origin/prefix-abc"));
     }
 
     @Test
     @Issue("JENKINS-26842")
     void testUsesJavaPatternWithRepetition() {
-    	// match pattern from JENKINS-26842
-    	BranchSpec m = new BranchSpec(":origin/release-\\d{8}");
-    	assertTrue(m.matches("origin/release-20150101"));
-    	assertFalse(m.matches("origin/release-2015010"));
-    	assertFalse(m.matches("origin/release-201501011"));
-    	assertFalse(m.matches("origin/release-20150101-something"));
+        // match pattern from JENKINS-26842
+        BranchSpec m = new BranchSpec(":origin/release-\\d{8}");
+        assertTrue(m.matches("origin/release-20150101"));
+        assertFalse(m.matches("origin/release-2015010"));
+        assertFalse(m.matches("origin/release-201501011"));
+        assertFalse(m.matches("origin/release-20150101-something"));
     }
 
     @Test

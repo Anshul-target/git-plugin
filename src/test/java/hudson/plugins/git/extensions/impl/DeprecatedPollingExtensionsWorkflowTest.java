@@ -13,20 +13,15 @@ import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 @WithGitSampleRepo
 class DeprecatedPollingExtensionsWorkflowTest {
 
-        @Test
-        void disableRemotePollTriggersDeprecatedWarning(
-                JenkinsRule r,
-                GitSampleRepoRule sampleRepo
-        ) throws Exception {
+    @Test
+    void disableRemotePollTriggersDeprecatedWarning(JenkinsRule r, GitSampleRepoRule sampleRepo) throws Exception {
 
-                sampleRepo.init();
+        sampleRepo.init();
 
-                WorkflowJob job =
-                        r.jenkins.createProject(WorkflowJob.class,
-                                "disable-remote-poll-deprecated-warning");
+        WorkflowJob job = r.jenkins.createProject(WorkflowJob.class, "disable-remote-poll-deprecated-warning");
 
-                job.setDefinition(new CpsFlowDefinition(
-                        """
+        job.setDefinition(
+                new CpsFlowDefinition("""
                         node {
                           checkout(
                             scmGit(
@@ -37,16 +32,13 @@ class DeprecatedPollingExtensionsWorkflowTest {
                             )
                           )
                         }
-                        """.formatted(sampleRepo.toString().replace("\\", "\\\\")),
-                        true
-                ));
+                        """.formatted(sampleRepo.toString().replace("\\", "\\\\")), true));
 
-                WorkflowRun run = r.buildAndAssertSuccess(job);
+        WorkflowRun run = r.buildAndAssertSuccess(job);
 
-                r.waitForMessage(
-                        "DEPRECATED: The extension that requires a workspace for polling is deprecated for Pipeline jobs. "
-                                + "Use Pipeline-native SCM polling instead.",
-                        run
-                );
-        }
+        r.waitForMessage(
+                "DEPRECATED: The extension that requires a workspace for polling is deprecated for Pipeline jobs. "
+                        + "Use Pipeline-native SCM polling instead.",
+                run);
+    }
 }

@@ -1,5 +1,10 @@
 package jenkins.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.CredentialsScope;
 import com.cloudbees.plugins.credentials.common.StandardUsernamePasswordCredentials;
@@ -7,7 +12,6 @@ import com.cloudbees.plugins.credentials.domains.Domain;
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl;
 import hudson.EnvVars;
 import hudson.FilePath;
-
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Item;
@@ -15,6 +19,16 @@ import hudson.model.TaskListener;
 import hudson.plugins.git.GitTool;
 import hudson.tasks.BatchFile;
 import hudson.tasks.Shell;
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
 import jenkins.model.Jenkins;
 import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
 import org.apache.commons.codec.digest.DigestUtils;
@@ -38,22 +52,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.BuildWatcherExtension;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Collection;
-import java.util.Random;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
 
 @TestMethodOrder(MethodOrderer.Random.class)
 @ParameterizedClass(name = "User {0}: Password {1}: GitToolInstance {2}")
@@ -96,7 +94,8 @@ class GitUsernamePasswordBindingTest {
 
     private final GitTool gitToolInstance;
 
-    private final String credentialID = DigestUtils.sha256Hex(("Git Usernanme and Password Binding").getBytes(StandardCharsets.UTF_8));
+    private final String credentialID =
+            DigestUtils.sha256Hex(("Git Usernanme and Password Binding").getBytes(StandardCharsets.UTF_8));
 
     private File rootDir = null;
 
@@ -106,11 +105,7 @@ class GitUsernamePasswordBindingTest {
     private static final Random random = new Random();
 
     private static String[] userNames = {
-        "adwesw-unique",
-        "bceas-unique",
-        "many-words-in-a-user-name-because-we-can",
-        "r-Name",
-        "randomName",
+        "adwesw-unique", "bceas-unique", "many-words-in-a-user-name-because-we-can", "r-Name", "randomName",
     };
 
     private static String[] passwords = {
@@ -123,17 +118,26 @@ class GitUsernamePasswordBindingTest {
         "%interior-single-quote%_786'@**",
     };
     private static GitTool[] gitTools = {
-        new GitTool("Default", "git", null),
-        new GitTool("git", "git", null),
-        new JGitApacheTool(),
-        new JGitTool(),
+        new GitTool("Default", "git", null), new GitTool("git", "git", null), new JGitApacheTool(), new JGitTool(),
     };
     /* Create three test data items using random selections from the larger set of data */
 
-    private static Object[][] testData = new Object[][]{
-        {userNames[random.nextInt(userNames.length)], passwords[random.nextInt(passwords.length)], gitTools[random.nextInt(gitTools.length)]},
-        {userNames[random.nextInt(userNames.length)], passwords[random.nextInt(passwords.length)], gitTools[random.nextInt(gitTools.length)]},
-        {userNames[random.nextInt(userNames.length)], passwords[random.nextInt(passwords.length)], gitTools[random.nextInt(gitTools.length)]},
+    private static Object[][] testData = new Object[][] {
+        {
+            userNames[random.nextInt(userNames.length)],
+            passwords[random.nextInt(passwords.length)],
+            gitTools[random.nextInt(gitTools.length)]
+        },
+        {
+            userNames[random.nextInt(userNames.length)],
+            passwords[random.nextInt(passwords.length)],
+            gitTools[random.nextInt(gitTools.length)]
+        },
+        {
+            userNames[random.nextInt(userNames.length)],
+            passwords[random.nextInt(passwords.length)],
+            gitTools[random.nextInt(gitTools.length)]
+        },
     };
 
     public GitUsernamePasswordBindingTest(String username, String password, GitTool gitToolInstance) {
@@ -147,20 +151,28 @@ class GitUsernamePasswordBindingTest {
         r = rule;
         g = repo;
 
-        //File init
+        // File init
         rootDir = tempFolder;
         rootFilePath = new FilePath(rootDir.getAbsoluteFile());
 
-        //Credential init
-        credentials = new UsernamePasswordCredentialsImpl(CredentialsScope.GLOBAL, credentialID, "Git Username and Password Binding Test", this.username, this.password);
+        // Credential init
+        credentials = new UsernamePasswordCredentialsImpl(
+                CredentialsScope.GLOBAL,
+                credentialID,
+                "Git Username and Password Binding Test",
+                this.username,
+                this.password);
         CredentialsProvider.lookupStores(r.jenkins).iterator().next().addCredentials(Domain.global(), credentials);
 
-        //GitUsernamePasswordBinding instance
+        // GitUsernamePasswordBinding instance
         gitCredBind = new GitUsernamePasswordBinding(gitToolInstance.getName(), credentials.getId());
         assertThat(gitCredBind.type(), is(StandardUsernamePasswordCredentials.class));
 
-        //Setting Git Tool
-        Jenkins.get().getDescriptorByType(GitTool.DescriptorImpl.class).getDefaultInstallers().clear();
+        // Setting Git Tool
+        Jenkins.get()
+                .getDescriptorByType(GitTool.DescriptorImpl.class)
+                .getDefaultInstallers()
+                .clear();
         Jenkins.get().getDescriptorByType(GitTool.DescriptorImpl.class).setInstallations(gitToolInstance);
     }
 
@@ -178,8 +190,9 @@ class GitUsernamePasswordBindingTest {
     void test_EnvironmentVariables_FreeStyleProject() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         FreeStyleProject prj = r.createFreeStyleProject();
-        prj.getBuildWrappersList().add(new SecretBuildWrapper(Collections.<MultiBinding<?>>
-                singletonList(new GitUsernamePasswordBinding(gitToolInstance.getName(), credentialID))));
+        prj.getBuildWrappersList()
+                .add(new SecretBuildWrapper(Collections.<MultiBinding<?>>singletonList(
+                        new GitUsernamePasswordBinding(gitToolInstance.getName(), credentialID))));
         prj.getBuildersList().add(isWindows() ? new BatchFile(batchCheck(isCliGitTool())) : new Shell(shellCheck()));
         r.configRoundtrip((Item) prj);
 
@@ -188,14 +201,14 @@ class GitUsernamePasswordBindingTest {
         List<? extends MultiBinding<?>> bindings = wrapper.getBindings();
         assertThat(bindings.size(), is(1));
         MultiBinding<?> binding = bindings.get(0);
-        if(isCliGitTool()) {
+        if (isCliGitTool()) {
             assertThat(((GitUsernamePasswordBinding) binding).getGitToolName(), equalTo(gitToolInstance.getName()));
-        }else {
+        } else {
             assertThat(((GitUsernamePasswordBinding) binding).getGitToolName(), equalTo(""));
         }
 
         FreeStyleBuild b = r.buildAndAssertSuccess(prj);
-        if(credentials.isUsernameSecret()) {
+        if (credentials.isUsernameSecret()) {
             r.assertLogNotContains(this.username, b);
             r.assertLogContains("GIT_USERNAME=****", b);
         } else {
@@ -204,16 +217,16 @@ class GitUsernamePasswordBindingTest {
         r.assertLogNotContains(this.password, b);
         r.assertLogContains("GIT_PASSWORD=****", b);
 
-        //Assert Keys
+        // Assert Keys
         assertThat(binding.variables(b), hasItem("GIT_USERNAME"));
         assertThat(binding.variables(b), hasItem("GIT_PASSWORD"));
-        //Assert credential values
+        // Assert credential values
         String fileContents = b.getWorkspace().child("auth.txt").readToString().trim();
-        if(credentials.isUsernameSecret()) {
+        if (credentials.isUsernameSecret()) {
             assertThat(fileContents, containsString("GIT_USERNAME=" + this.username));
         }
         assertThat(fileContents, containsString("GIT_PASSWORD=" + this.password));
-        //Assert Git specific env variables based on its version
+        // Assert Git specific env variables based on its version
         if (isCliGitTool()) {
             if (isWindows()) {
                 assertThat(fileContents, containsString("GCM_INTERACTIVE=false"));
@@ -236,7 +249,8 @@ class GitUsernamePasswordBindingTest {
 
         String pipeline = ""
                 + "node {\n"
-                + "  withCredentials([" + keyword + "(credentialsId: '" + credentialID + "'" + gitToolNameArg + ")]) {\n"
+                + "  withCredentials([" + keyword + "(credentialsId: '" + credentialID + "'" + gitToolNameArg
+                + ")]) {\n"
                 + "    if (isUnix()) {\n"
                 + "      sh '" + shellCheck() + "'\n"
                 + "    } else {\n"
@@ -248,7 +262,7 @@ class GitUsernamePasswordBindingTest {
         WorkflowRun b = project.scheduleBuild2(0).waitForStart();
         r.waitForCompletion(b);
         r.assertBuildStatusSuccess(b);
-        if(credentials.isUsernameSecret()) {
+        if (credentials.isUsernameSecret()) {
             r.assertLogNotContains(this.username, b);
             r.assertLogContains("GIT_USERNAME=****", b);
         } else {
@@ -256,9 +270,13 @@ class GitUsernamePasswordBindingTest {
         }
         r.assertLogContains("GIT_PASSWORD=****", b);
         r.assertLogNotContains(this.password, b);
-        //Assert credential values
-        String fileContents = r.jenkins.getWorkspaceFor(project).child("auth.txt").readToString().trim();
-        if(credentials.isUsernameSecret()) {
+        // Assert credential values
+        String fileContents = r.jenkins
+                .getWorkspaceFor(project)
+                .child("auth.txt")
+                .readToString()
+                .trim();
+        if (credentials.isUsernameSecret()) {
             assertThat(fileContents, containsString("GIT_USERNAME=" + this.username));
         }
         assertThat(fileContents, containsString("GIT_PASSWORD=" + this.password));
@@ -273,7 +291,7 @@ class GitUsernamePasswordBindingTest {
     }
 
     @Test
-    void test_isCurrentNodeOSUnix(){
+    void test_isCurrentNodeOSUnix() {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         assertThat(gitCredBind.isCurrentNodeOSUnix(r.createLocalLauncher()), not(equalTo(isWindows())));
     }
@@ -282,8 +300,9 @@ class GitUsernamePasswordBindingTest {
     void test_getCliGitTool_using_FreeStyleProject() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         FreeStyleProject prj = r.createFreeStyleProject();
-        prj.getBuildWrappersList().add(new SecretBuildWrapper(Collections.<MultiBinding<?>>
-                singletonList(new GitUsernamePasswordBinding(gitToolInstance.getName(), credentialID))));
+        prj.getBuildWrappersList()
+                .add(new SecretBuildWrapper(Collections.<MultiBinding<?>>singletonList(
+                        new GitUsernamePasswordBinding(gitToolInstance.getName(), credentialID))));
         prj.getBuildersList().add(isWindows() ? new BatchFile(batchCheck(false)) : new Shell(shellCheck()));
         r.configRoundtrip((Item) prj);
         SecretBuildWrapper wrapper = prj.getBuildWrappersList().get(SecretBuildWrapper.class);
@@ -293,10 +312,16 @@ class GitUsernamePasswordBindingTest {
         MultiBinding<?> binding = bindings.get(0);
         FreeStyleBuild run = prj.scheduleBuild2(0).waitForStart();
         if (isCliGitTool()) {
-            assertThat(((GitUsernamePasswordBinding) binding).getCliGitTool(run, ((GitUsernamePasswordBinding) binding).getGitToolName(), TaskListener.NULL),
+            assertThat(
+                    ((GitUsernamePasswordBinding) binding)
+                            .getCliGitTool(
+                                    run, ((GitUsernamePasswordBinding) binding).getGitToolName(), TaskListener.NULL),
                     is(notNullValue()));
         } else {
-            assertThat(((GitUsernamePasswordBinding) binding).getCliGitTool(run, ((GitUsernamePasswordBinding) binding).getGitToolName(), TaskListener.NULL),
+            assertThat(
+                    ((GitUsernamePasswordBinding) binding)
+                            .getCliGitTool(
+                                    run, ((GitUsernamePasswordBinding) binding).getGitToolName(), TaskListener.NULL),
                     is(nullValue()));
         }
         r.waitForCompletion(run);
@@ -307,18 +332,23 @@ class GitUsernamePasswordBindingTest {
     void test_getGitClientInstance() throws IOException, InterruptedException {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
         if (isCliGitTool()) {
-            assertThat(gitCredBind.getGitClientInstance(gitToolInstance.getGitExe(), rootFilePath,
-                    new EnvVars(), TaskListener.NULL), instanceOf(CliGitAPIImpl.class));
+            assertThat(
+                    gitCredBind.getGitClientInstance(
+                            gitToolInstance.getGitExe(), rootFilePath, new EnvVars(), TaskListener.NULL),
+                    instanceOf(CliGitAPIImpl.class));
         } else {
-            assertThat(gitCredBind.getGitClientInstance(gitToolInstance.getGitExe(), rootFilePath,
-                    new EnvVars(), TaskListener.NULL), not(instanceOf(CliGitAPIImpl.class)));
+            assertThat(
+                    gitCredBind.getGitClientInstance(
+                            gitToolInstance.getGitExe(), rootFilePath, new EnvVars(), TaskListener.NULL),
+                    not(instanceOf(CliGitAPIImpl.class)));
         }
     }
 
     @Test
     void test_GenerateGitScript_write() throws Exception {
         assumeTrue(isTimeAvailable(), "Test class max time " + MAX_SECONDS_FOR_THESE_TESTS + " exceeded");
-        GitUsernamePasswordBinding.GenerateGitScript tempGenScript = new GitUsernamePasswordBinding.GenerateGitScript(this.username, this.password, credentials.getId(), !isWindows());
+        GitUsernamePasswordBinding.GenerateGitScript tempGenScript = new GitUsernamePasswordBinding.GenerateGitScript(
+                this.username, this.password, credentials.getId(), !isWindows());
         assertThat(tempGenScript.type(), is(StandardUsernamePasswordCredentials.class));
         FilePath tempScriptFile = tempGenScript.write(credentials, rootFilePath);
         if (!isWindows()) {

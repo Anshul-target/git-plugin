@@ -1,5 +1,10 @@
 package hudson.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
 import hudson.matrix.Axis;
 import hudson.matrix.AxisList;
 import hudson.matrix.MatrixBuild;
@@ -34,12 +39,6 @@ import java.util.Set;
 import jenkins.model.Jenkins;
 import jenkins.plugins.git.CliGitCommand;
 import jenkins.security.MasterToSlaveCallable;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.junit.jupiter.api.Assertions.*;
-
 import org.eclipse.jgit.lib.ConfigConstants;
 import org.eclipse.jgit.storage.file.UserConfigFile;
 import org.eclipse.jgit.util.FS;
@@ -77,8 +76,9 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         }
         UserConfigFile userConfig = new UserConfigFile(null, userGitConfig, xdgGitConfig, FS.DETECTED);
         userConfig.load();
-        gpgsignEnabled = userConfig.getBoolean(ConfigConstants.CONFIG_COMMIT_SECTION, ConfigConstants.CONFIG_KEY_GPGSIGN, false) ||
-                         userConfig.getBoolean(ConfigConstants.CONFIG_TAG_SECTION, ConfigConstants.CONFIG_KEY_GPGSIGN, false);
+        gpgsignEnabled = userConfig.getBoolean(
+                        ConfigConstants.CONFIG_COMMIT_SECTION, ConfigConstants.CONFIG_KEY_GPGSIGN, false)
+                || userConfig.getBoolean(ConfigConstants.CONFIG_TAG_SECTION, ConfigConstants.CONFIG_KEY_GPGSIGN, false);
     }
 
     private static final Instant START_TIME = Instant.now();
@@ -119,9 +119,8 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         FreeStyleProject p = createFreeStyleProject();
         final String url = "https://github.com/jenkinsci/jenkins";
         GitRepositoryBrowser browser = new GithubWeb(url);
-        GitSCM scm = new GitSCM(createRepoList(url),
-                Collections.singletonList(new BranchSpec("")),
-                browser, null, null);
+        GitSCM scm =
+                new GitSCM(createRepoList(url), Collections.singletonList(new BranchSpec("")), browser, null, null);
         p.setScm(scm);
         r.configRoundtrip(p);
         r.assertEqualDataBoundBeans(scm, p.getScm());
@@ -150,9 +149,8 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         FreeStyleProject p = createFreeStyleProject();
         final String url = "https://github.com/jenkinsci/git-plugin.git";
         GitRepositoryBrowser browser = new GithubWeb(url);
-        GitSCM scm = new GitSCM(createRepoList(url),
-                Collections.singletonList(new BranchSpec("*/master")),
-                browser, null, null);
+        GitSCM scm = new GitSCM(
+                createRepoList(url), Collections.singletonList(new BranchSpec("*/master")), browser, null, null);
         p.setScm(scm);
 
         /* Assert that no extensions are loaded initially */
@@ -229,10 +227,12 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         @Override
         public String call() throws IOException {
             try {
-                // Can not be a lamda -> SecurityException: Rejected: java.lang.invoke.SerializedLambda; see https://jenkins.io/redirect/class-filter/
+                // Can not be a lamda -> SecurityException: Rejected: java.lang.invoke.SerializedLambda; see
+                // https://jenkins.io/redirect/class-filter/
                 return c.actOnProject(new BuildChooserContext.ContextCallable<Job<?, ?>, String>() {
                     @Override
-                    public String invoke(Job<?, ?> param, VirtualChannel channel) throws IOException, InterruptedException {
+                    public String invoke(Job<?, ?> param, VirtualChannel channel)
+                            throws IOException, InterruptedException {
                         assertInstanceOf(Channel.class, channel);
                         assertNotNull(Jenkins.getInstanceOrNull());
                         return param.toString();
@@ -253,7 +253,8 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         addChangelogToBranchExtension(scm);
@@ -291,7 +292,8 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         scm.getExtensions().add(new TestPreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         addChangelogToBranchExtension(scm);
@@ -355,14 +357,15 @@ class GitSCMSlowTest extends AbstractGitTestCase {
          * without issue.
          */
         assumeFalse(gpgsignEnabled, "gpgsign enabled");
-        //Create a matrix project and a couple of axes
+        // Create a matrix project and a couple of axes
         MatrixProject project = r.jenkins.createProject(MatrixProject.class, "xyz");
         project.setAxes(new AxisList(new Axis("VAR", "a", "b")));
 
         GitSCM scm = new GitSCM(
                 createRemoteRepositories(),
                 Collections.singletonList(new BranchSpec("*")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         addChangelogToBranchExtension(scm);
@@ -480,7 +483,7 @@ class GitSCMSlowTest extends AbstractGitTestCase {
         final String commitFile2 = "commitFile2";
         commit(commitFile2, janeDoe, "Commit number 2");
         assertTrue(project.poll(listener).hasChanges(), "scm polling did not detect commit2 change");
-        //... and build it...
+        // ... and build it...
         final FreeStyleBuild build2 = build(project, Result.SUCCESS, commitFile2);
         final Set<User> culprits = build2.getCulprits();
         assertEquals(1, culprits.size(), "The build should have only one culprit");

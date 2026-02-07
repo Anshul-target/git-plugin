@@ -23,6 +23,11 @@
  */
 package jenkins.plugins.git;
 
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.cloudbees.plugins.credentials.common.StandardCredentials;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.model.Item;
@@ -51,7 +56,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-
 import jenkins.plugins.git.junit.jupiter.WithGitSampleRepo;
 import jenkins.plugins.git.traits.GitBrowserSCMSourceTrait;
 import jenkins.plugins.git.traits.GitToolSCMSourceTrait;
@@ -67,12 +71,7 @@ import jenkins.scm.api.SCMSourceOwner;
 import jenkins.scm.api.trait.SCMSourceTrait;
 import jenkins.scm.api.trait.SCMSourceTraitDescriptor;
 import org.acegisecurity.AccessDeniedException;
-import static org.hamcrest.Matchers.*;
 import org.jenkinsci.plugins.gitclient.GitClient;
-import static org.hamcrest.MatcherAssert.*;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -139,11 +138,8 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
      * @return GitSCM with a single branch in its definition
      */
     private GitSCM getSingleBranchSource(String repoUrl) throws Exception {
-        UserRemoteConfig remoteConfig = new UserRemoteConfig(
-                repoUrl,
-                "origin",
-                "+refs/heads/master:refs/remotes/origin/master",
-                null);
+        UserRemoteConfig remoteConfig =
+                new UserRemoteConfig(repoUrl, "origin", "+refs/heads/master:refs/remotes/origin/master", null);
         List<UserRemoteConfig> remoteConfigList = new ArrayList<>();
         remoteConfigList.add(remoteConfig);
         BranchSpec masterBranchSpec = new BranchSpec("master");
@@ -152,11 +148,7 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
         GitRepositoryBrowser browser = new GitWeb(repoUrl);
         String gitTool = "Default";
         List<GitSCMExtension> extensions = null;
-        GitSCM singleBranchSource = new GitSCM(remoteConfigList,
-                branchSpecList,
-                browser,
-                gitTool,
-                extensions);
+        GitSCM singleBranchSource = new GitSCM(remoteConfigList, branchSpecList, browser, gitTool, extensions);
         return singleBranchSource;
     }
 
@@ -328,8 +320,7 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
     /* ********************* Test helper classes **************************** */
     private static class ItemImpl implements Item {
 
-        public ItemImpl() {
-        }
+        public ItemImpl() {}
 
         @Override
         public ItemGroup<? extends Item> getParent() {
@@ -455,11 +446,11 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
 
     private static class SCMSourceImpl extends SCMSource {
 
-        public SCMSourceImpl() {
-        }
+        public SCMSourceImpl() {}
 
         @Override
-        protected void retrieve(SCMSourceCriteria scmsc, SCMHeadObserver scmho, SCMHeadEvent<?> scmhe, TaskListener tl) throws IOException, InterruptedException {
+        protected void retrieve(SCMSourceCriteria scmsc, SCMHeadObserver scmho, SCMHeadEvent<?> scmhe, TaskListener tl)
+                throws IOException, InterruptedException {
             throw new UnsupportedOperationException("Not called.");
         }
 
@@ -471,8 +462,8 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
 
     private static class GitSCMTelescopeImpl extends GitSCMTelescope {
 
-        final private String allowedRemote;
-        final private SCMRevision revision;
+        private final String allowedRemote;
+        private final SCMRevision revision;
         private List<SCMRevision> revisionList = new ArrayList<>();
 
         public GitSCMTelescopeImpl(String allowedRemote, SCMRevision revision) {
@@ -513,11 +504,11 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
         }
 
         @Override
-        public void validate(String remote, StandardCredentials credentials) throws IOException, InterruptedException {
-        }
+        public void validate(String remote, StandardCredentials credentials) throws IOException, InterruptedException {}
 
         @Override
-        public SCMFileSystem build(String remote, StandardCredentials credentials, SCMHead head, SCMRevision rev) throws IOException, InterruptedException {
+        public SCMFileSystem build(String remote, StandardCredentials credentials, SCMHead head, SCMRevision rev)
+                throws IOException, InterruptedException {
             GitClient client = null;
             AbstractGitSCMSource.SCMRevisionImpl myRev = null;
             if (rev != null) {
@@ -528,22 +519,27 @@ class GitSCMTelescopeTest /* extends AbstractGitRepository */ {
         }
 
         @Override
-        public long getTimestamp(String remote, StandardCredentials credentials, String refOrHash) throws IOException, InterruptedException {
+        public long getTimestamp(String remote, StandardCredentials credentials, String refOrHash)
+                throws IOException, InterruptedException {
             return 12345L;
         }
 
         @Override
-        public SCMRevision getRevision(String remote, StandardCredentials credentials, String refOrHash) throws IOException, InterruptedException {
+        public SCMRevision getRevision(String remote, StandardCredentials credentials, String refOrHash)
+                throws IOException, InterruptedException {
             return revision;
         }
 
         @Override
-        public Iterable<SCMRevision> getRevisions(String remote, StandardCredentials credentials, Set<ReferenceType> referenceTypes) throws IOException, InterruptedException {
+        public Iterable<SCMRevision> getRevisions(
+                String remote, StandardCredentials credentials, Set<ReferenceType> referenceTypes)
+                throws IOException, InterruptedException {
             return revisionList;
         }
 
         @Override
-        public String getDefaultTarget(String remote, StandardCredentials credentials) throws IOException, InterruptedException {
+        public String getDefaultTarget(String remote, StandardCredentials credentials)
+                throws IOException, InterruptedException {
             return "";
         }
     }

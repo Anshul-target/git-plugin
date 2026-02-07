@@ -1,7 +1,14 @@
 package jenkins.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import hudson.FilePath;
 import hudson.model.Queue;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
 import org.apache.commons.io.FileUtils;
 import org.jenkinsci.plugins.workflow.job.WorkflowJob;
 import org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject;
@@ -12,14 +19,6 @@ import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.jvnet.hudson.test.recipes.LocalData;
-
-import java.io.File;
-import java.io.IOException;
-import java.net.URL;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @WithJenkins
 class GitBranchSCMHeadTest {
@@ -50,7 +49,8 @@ class GitBranchSCMHeadTest {
             return;
         }
 
-        URL res = getClass().getResource("/jenkins/plugins/git/GitBranchSCMHeadTest/testMigrationNoBuildStorm_repositories.zip");
+        URL res = getClass()
+                .getResource("/jenkins/plugins/git/GitBranchSCMHeadTest/testMigrationNoBuildStorm_repositories.zip");
         final File path = new File("/tmp/JENKINS-48061");
         if (path.exists()) {
             if (path.isDirectory()) {

@@ -1,10 +1,9 @@
 package jenkins.plugins.git.junit.jupiter;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import jenkins.plugins.git.GitSampleRepoRule;
-
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.junit.jupiter.api.Test;
 
 @WithGitSampleRepo
 class GitSampleRepoExtensionClassTest {

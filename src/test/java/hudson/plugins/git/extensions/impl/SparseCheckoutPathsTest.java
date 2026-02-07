@@ -23,26 +23,24 @@
  */
 package hudson.plugins.git.extensions.impl;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
 
 import com.cloudbees.plugins.credentials.common.StandardCredentials;
 import hudson.model.Run;
 import hudson.plugins.git.GitException;
 import hudson.plugins.git.GitSCM;
 import hudson.util.LogTaskListener;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import nl.jqno.equalsverifier.EqualsVerifier;
 import org.jenkinsci.plugins.gitclient.CheckoutCommand;
 import org.jenkinsci.plugins.gitclient.CloneCommand;
 import org.jenkinsci.plugins.gitclient.GitClient;
-
-import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
 
 class SparseCheckoutPathsTest {
 
@@ -58,7 +56,6 @@ class SparseCheckoutPathsTest {
     private LogTaskListener listener;
     private LogHandler handler;
     private int logCount = 0;
-
 
     @BeforeEach
     void beforeEach() {
@@ -186,6 +183,5 @@ class SparseCheckoutPathsTest {
         public void execute() throws GitException, InterruptedException {
             throw new UnsupportedOperationException("Not supported yet.");
         }
-
     }
 }

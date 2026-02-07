@@ -7,8 +7,6 @@ class PruneStaleBranchTest {
 
     @Test
     void equalsContract() {
-        EqualsVerifier.forClass(PruneStaleBranch.class)
-                .usingGetClass()
-                .verify();
+        EqualsVerifier.forClass(PruneStaleBranch.class).usingGetClass().verify();
     }
 }

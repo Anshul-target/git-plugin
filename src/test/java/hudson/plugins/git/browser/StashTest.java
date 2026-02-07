@@ -1,16 +1,15 @@
 package hudson.plugins.git.browser;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
+
 import hudson.plugins.git.GitChangeSet;
 import hudson.scm.EditType;
-import org.junit.jupiter.api.Test;
-
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.fail;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -52,9 +51,11 @@ class StashTest {
             EditType editType = path.getEditType();
             URL expectedDiffLink = null;
             if (editType == EditType.ADD || editType == EditType.EDIT) {
-                expectedDiffLink = new URL(repoUrl + "diff/" + path.getPath() + "?at=" + sample.id + "&until=" + sample.id);
+                expectedDiffLink =
+                        new URL(repoUrl + "diff/" + path.getPath() + "?at=" + sample.id + "&until=" + sample.id);
             } else if (editType == EditType.DELETE) {
-                expectedDiffLink = new URL(repoUrl + "diff/" + path.getPath() + "?at=" + sample.parent + "&until=" + sample.id);
+                expectedDiffLink =
+                        new URL(repoUrl + "diff/" + path.getPath() + "?at=" + sample.parent + "&until=" + sample.id);
             } else {
                 fail("Unexpected edit type " + editType.getName());
             }

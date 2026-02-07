@@ -2,10 +2,9 @@ package hudson.plugins.git;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import org.eclipse.jgit.transport.URIish;
 import java.util.ArrayList;
 import java.util.List;
-
+import org.eclipse.jgit.transport.URIish;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

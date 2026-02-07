@@ -24,16 +24,19 @@
  */
 package hudson.plugins.git.extensions.impl;
 
+import static hudson.Functions.isWindows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import hudson.FilePath;
+import hudson.model.Result;
+import hudson.model.TaskListener;
+import hudson.plugins.git.GitSCM;
+import hudson.plugins.git.util.GitUtilsTest;
+import hudson.util.LogTaskListener;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import hudson.plugins.git.GitSCM;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import hudson.plugins.git.util.GitUtilsTest;
 import org.apache.commons.io.FileUtils;
 import org.eclipse.jgit.util.SystemReader;
 import org.jenkinsci.plugins.gitclient.GitClient;
@@ -47,11 +50,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.jvnet.hudson.test.Issue;
 import org.jvnet.hudson.test.JenkinsRule;
-
-import hudson.FilePath;
-import hudson.model.Result;
-import hudson.model.TaskListener;
-import hudson.util.LogTaskListener;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
@@ -94,22 +92,25 @@ class PruneStaleTagPipelineTest {
         FilePath workspace = r.jenkins.getWorkspaceFor(job);
         String remoteURL = "file://" + remoteRepo.toURI().getPath();
 
-        job.setDefinition(new CpsFlowDefinition(""
-                + "  node {\n"
-                + "    checkout([$class: 'GitSCM',\n"
-                + "             branches: [[name: '*/master']],\n"
-                + "             extensions: [pruneTags(true)],\n"
-                + "             userRemoteConfigs: [[url: '" + remoteURL + "']]\n"
-                + "    ])\n"
-                + "    def tokenBranch = tm '${GIT_BRANCH,fullName=false}'\n"
-                + "    echo \"token macro expanded branch is ${tokenBranch}\"\n"
-                + "  }\n", true));
+        job.setDefinition(new CpsFlowDefinition(
+                ""
+                        + "  node {\n"
+                        + "    checkout([$class: 'GitSCM',\n"
+                        + "             branches: [[name: '*/master']],\n"
+                        + "             extensions: [pruneTags(true)],\n"
+                        + "             userRemoteConfigs: [[url: '" + remoteURL + "']]\n"
+                        + "    ])\n"
+                        + "    def tokenBranch = tm '${GIT_BRANCH,fullName=false}'\n"
+                        + "    echo \"token macro expanded branch is ${tokenBranch}\"\n"
+                        + "  }\n",
+                true));
 
         // first run clone the repository
         WorkflowRun r = job.scheduleBuild2(0).waitForStart();
         this.r.assertBuildStatus(Result.SUCCESS, this.r.waitForCompletion(r));
         // Check JENKINS-66651 - token macro expansion in Pipeline
-        this.r.waitForMessage("token macro expanded branch is remotes/origin/master", r); // Unexpected but current behavior
+        this.r.waitForMessage(
+                "token macro expanded branch is remotes/origin/master", r); // Unexpected but current behavior
 
         // remove tag on remote, tag remains on local cloned repository
         remoteClient.deleteTag(tagName);
@@ -146,5 +147,4 @@ class PruneStaleTagPipelineTest {
         }
         return result;
     }
-
 }

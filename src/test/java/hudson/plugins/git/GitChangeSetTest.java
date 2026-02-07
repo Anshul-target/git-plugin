@@ -1,24 +1,23 @@
 package hudson.plugins.git;
 
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
+
 import hudson.model.User;
 import hudson.tasks.Mailer;
 import hudson.tasks.Mailer.UserProperty;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.mockito.MockedStatic;
 import org.springframework.security.authentication.DisabledException;
-
-import java.io.IOException;
-import java.util.Collections;
-import java.util.Random;
-
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
 
 @WithJenkins
 class GitChangeSetTest {
@@ -39,7 +38,8 @@ class GitChangeSetTest {
         final boolean createAccountBasedOnEmail = true;
         final boolean useExistingAccountBasedOnEmail = false;
 
-        User user = committerCS.findOrCreateUser(GitChangeSetUtil.AUTHOR_NAME, email, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = committerCS.findOrCreateUser(
+                GitChangeSetUtil.AUTHOR_NAME, email, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertNotNull(user);
 
         UserProperty property = user.getProperty(Mailer.UserProperty.class);
@@ -49,8 +49,10 @@ class GitChangeSetTest {
         assertNotNull(address);
         assertEquals(email, address);
 
-        assertEquals(User.getUnknown(), committerCS.findOrCreateUser(null, email, false, useExistingAccountBasedOnEmail));
-        assertEquals(User.getUnknown(), committerCS.findOrCreateUser(null, email, true, useExistingAccountBasedOnEmail));
+        assertEquals(
+                User.getUnknown(), committerCS.findOrCreateUser(null, email, false, useExistingAccountBasedOnEmail));
+        assertEquals(
+                User.getUnknown(), committerCS.findOrCreateUser(null, email, true, useExistingAccountBasedOnEmail));
     }
 
     @Test
@@ -60,7 +62,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "ada";
         final String csAuthorEmail = null;
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user, is(User.getUnknown()));
     }
 
@@ -71,7 +74,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "babbage";
         final String csAuthorEmail = "";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user, is(User.getUnknown()));
     }
 
@@ -82,7 +86,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "babbage-do-not-create";
         final String csAuthorEmail = "";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user, is(User.getUnknown()));
     }
 
@@ -93,7 +98,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "";
         final String csAuthorEmail = "babbage-empty-author@example.com";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user, is(User.getUnknown()));
     }
 
@@ -104,7 +110,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "babbage-do-not-create";
         final String csAuthorEmail = "@";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user, is(User.getUnknown()));
     }
 
@@ -115,7 +122,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = random.nextBoolean();
         final String csAuthor = "babbage-will-be-created";
         final String csAuthorEmail = csAuthor + "@";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user.getFullName(), is(csAuthor));
     }
 
@@ -126,7 +134,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = false;
         final String csAuthor = "candide";
         final String csAuthorEmail = " ";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user.getFullName(), is(csAuthor));
     }
 
@@ -137,7 +146,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = true;
         final String csAuthor = "cosimo";
         final String csAuthorEmail = " ";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user.getFullName(), is(csAuthor));
     }
 
@@ -148,7 +158,8 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = true;
         final String csAuthor = "dante";
         final String csAuthorEmail = "alighieri@example.com";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user.getFullName(), is(csAuthor));
     }
 
@@ -159,10 +170,12 @@ class GitChangeSetTest {
         final boolean useExistingAccountBasedOnEmail = true;
         final String csAuthor = "ecco";
         final String csAuthorEmail = "umberto@example.com";
-        User user = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(user.getFullName(), is(csAuthor));
         /* Confirm that second search returns user created by first search */
-        User existing = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User existing = changeset.findOrCreateUser(
+                csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertThat(existing, is(user));
     }
 
@@ -173,25 +186,20 @@ class GitChangeSetTest {
         final boolean createAccountBasedOnEmail = false;
         final boolean useExistingAccountBasedOnEmail = true;
         final String csAuthor = "disabled_user";
-		final String csAuthorEmail = "disabled_user@example.com";
+        final String csAuthorEmail = "disabled_user@example.com";
 
         try (MockedStatic<User> user = mockStatic(User.class)) {
             user.when(() -> User.get("disabled_user", createAccountBasedOnEmail, Collections.emptyMap()))
-                .thenThrow(new DisabledException("The user \"disabled_user\" is administratively disabled"));
+                    .thenThrow(new DisabledException("The user \"disabled_user\" is administratively disabled"));
 
-            User actual = changeset.findOrCreateUser(csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+            User actual = changeset.findOrCreateUser(
+                    csAuthor, csAuthorEmail, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
             assertEquals(User.getUnknown(), actual);
 
-            user.verify(
-                () -> User.get("disabled_user", createAccountBasedOnEmail, Collections.emptyMap()),
-                times(1)
-            );
-            user.verify(
-                User::getUnknown,
-                times(2)
-            );
+            user.verify(() -> User.get("disabled_user", createAccountBasedOnEmail, Collections.emptyMap()), times(1));
+            user.verify(User::getUnknown, times(2));
         }
-	}
+    }
 
     // Test deprecated User.get()
     @Test
@@ -211,7 +219,8 @@ class GitChangeSetTest {
         existingUser.setFullName(existingUserFullName);
         existingUser.addProperty(new Mailer.UserProperty(email));
 
-        User user = committerCS.findOrCreateUser(GitChangeSetUtil.COMMITTER_NAME, email, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
+        User user = committerCS.findOrCreateUser(
+                GitChangeSetUtil.COMMITTER_NAME, email, createAccountBasedOnEmail, useExistingAccountBasedOnEmail);
         assertNotNull(user);
         assertEquals(existingUserId, user.getId());
         assertEquals(existingUserFullName, user.getFullName());
@@ -223,8 +232,10 @@ class GitChangeSetTest {
         assertNotNull(address);
         assertEquals(email, address);
 
-        assertEquals(User.getUnknown(), committerCS.findOrCreateUser(null, email, false, useExistingAccountBasedOnEmail));
-        assertEquals(User.getUnknown(), committerCS.findOrCreateUser(null, email, true, useExistingAccountBasedOnEmail));
+        assertEquals(
+                User.getUnknown(), committerCS.findOrCreateUser(null, email, false, useExistingAccountBasedOnEmail));
+        assertEquals(
+                User.getUnknown(), committerCS.findOrCreateUser(null, email, true, useExistingAccountBasedOnEmail));
     }
 
     // Testing deprecated User.get

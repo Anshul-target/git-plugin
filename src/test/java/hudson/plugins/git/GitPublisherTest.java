@@ -23,6 +23,11 @@
  */
 package hudson.plugins.git;
 
+import static hudson.Functions.isWindows;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.Launcher;
@@ -41,15 +46,6 @@ import hudson.scm.NullSCM;
 import hudson.tasks.BuildStepDescriptor;
 import hudson.tasks.Builder;
 import hudson.util.StreamTaskListener;
-import org.eclipse.jgit.lib.Constants;
-import org.eclipse.jgit.lib.ObjectId;
-import org.eclipse.jgit.util.SystemReader;
-import org.jenkinsci.plugins.gitclient.JGitTool;
-import org.jenkinsci.plugins.gitclient.MergeCommand;
-import org.jenkinsci.plugins.gitclient.UnsupportedCommand;
-import org.junit.jupiter.api.io.TempDir;
-import org.jvnet.hudson.test.Issue;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.Serial;
@@ -59,20 +55,21 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-
 import jenkins.model.Jenkins;
 import jenkins.plugins.git.CliGitCommand;
 import jenkins.plugins.git.GitToolChooser;
+import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
+import org.eclipse.jgit.util.SystemReader;
 import org.jenkinsci.plugins.gitclient.GitClient;
-
-import static hudson.Functions.isWindows;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.*;
-
+import org.jenkinsci.plugins.gitclient.JGitTool;
+import org.jenkinsci.plugins.gitclient.MergeCommand;
+import org.jenkinsci.plugins.gitclient.UnsupportedCommand;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.jvnet.hudson.test.Issue;
 
 /**
  * Tests for {@link GitPublisher}
@@ -99,38 +96,46 @@ class GitPublisherTest extends AbstractGitProject {
         commitNewFile("a");
 
         MatrixProject mp = r.createProject(MatrixProject.class, "xyz");
-        mp.setAxes(new AxisList(new Axis("VAR","a","b")));
+        mp.setAxes(new AxisList(new Axis("VAR", "a", "b")));
         mp.setScm(new GitSCM(testGitDir.getAbsolutePath()));
-        mp.getPublishersList().add(new TestGitPublisher(
-                Collections.singletonList(new TagToPush("origin","foo","message",true, false)),
-                Collections.emptyList(),
-                Collections.emptyList(),
-                true, true, false) {
-            @Override
-            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener) throws InterruptedException, IOException {
-                run.incrementAndGet();
-                try {
-                    return super.perform(build, launcher, listener);
-                } finally {
-                    // until the 3rd one (which is the last one), we shouldn't create a tag
-                    if (run.get() < 3) {
-                        try {
-                            assertFalse(existsTag("foo"));
-                        } catch (Exception x) {
-                            throw new AssertionError(x);
-                        }
-                    }
-                }
-            }
+        mp.getPublishersList()
+                .add(
+                        new TestGitPublisher(
+                                Collections.singletonList(new TagToPush("origin", "foo", "message", true, false)),
+                                Collections.emptyList(),
+                                Collections.emptyList(),
+                                true,
+                                true,
+                                false) {
+                            @Override
+                            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                                    throws InterruptedException, IOException {
+                                run.incrementAndGet();
+                                try {
+                                    return super.perform(build, launcher, listener);
+                                } finally {
+                                    // until the 3rd one (which is the last one), we shouldn't create a tag
+                                    if (run.get() < 3) {
+                                        try {
+                                            assertFalse(existsTag("foo"));
+                                        } catch (Exception x) {
+                                            throw new AssertionError(x);
+                                        }
+                                    }
+                                }
+                            }
 
-            @Override
-            public BuildStepDescriptor getDescriptor() {
-                return (BuildStepDescriptor)Jenkins.get().getDescriptorOrDie(GitPublisher.class); // fake
-            }
+                            @Override
+                            public BuildStepDescriptor getDescriptor() {
+                                return (BuildStepDescriptor)
+                                        Jenkins.get().getDescriptorOrDie(GitPublisher.class); // fake
+                            }
 
-            @Serial
-            private Object writeReplace() { return new NullSCM(); }
-        });
+                            @Serial
+                            private Object writeReplace() {
+                                return new NullSCM();
+                            }
+                        });
 
         MatrixBuild b = r.buildAndAssertSuccess(mp);
 
@@ -139,7 +144,7 @@ class GitPublisherTest extends AbstractGitProject {
         assertTrue(containsTagMessage("foo", "message"));
 
         // twice for MatrixRun, which is to be ignored, then once for matrix completion
-        assertEquals(3,run.get());
+        assertEquals(3, run.get());
     }
 
     @Test
@@ -154,19 +159,19 @@ class GitPublisherTest extends AbstractGitProject {
         GitToolChooser.putRepositorySizeCache(testGitDir.getAbsolutePath(), 37 + random.nextInt(900));
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null,
-                Collections.emptyList());
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, Collections.emptyList());
         scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-        project.getPublishersList().add(new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(new BranchToPush("origin", "integration")),
-                Collections.emptyList(),
-                true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
         // create initial commit and then run the build against it:
         commitNewFile("commitFileBase");
@@ -179,9 +184,11 @@ class GitPublisherTest extends AbstractGitProject {
         final FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
 
         /* Confirm that JGit was used and that the branch push message was logged */
-        assertThat(build1.getLog(50),
-                   hasItems("The recommended git tool is: jgit", // JGit recommended by git tool chooser
-                            "Pushing HEAD to branch integration at repo origin"));
+        assertThat(
+                build1.getLog(50),
+                hasItems(
+                        "The recommended git tool is: jgit", // JGit recommended by git tool chooser
+                        "Pushing HEAD to branch integration at repo origin"));
         assertTrue(build1.getWorkspace().child(commitFile1).exists());
 
         /* Confirm the branch was pushed */
@@ -198,51 +205,60 @@ class GitPublisherTest extends AbstractGitProject {
         List<UserRemoteConfig> repoList = new ArrayList<>();
         repoList.add(new UserRemoteConfig(testGitDir.getAbsolutePath(), null, null, null));
 
-        GitTool tool = new JGitTool(Collections.emptyList()); //testGitDir.getAbsolutePath()
+        GitTool tool = new JGitTool(Collections.emptyList()); // testGitDir.getAbsolutePath()
         r.jenkins.getDescriptorByType(GitTool.DescriptorImpl.class).setInstallations(tool);
 
         MatrixProject mp = r.createProject(MatrixProject.class, "xyz");
-        mp.setAxes(new AxisList(new Axis("VAR","a","b")));
-        mp.setScm(new GitSCM(repoList,
+        mp.setAxes(new AxisList(new Axis("VAR", "a", "b")));
+        mp.setScm(new GitSCM(
+                repoList,
                 Collections.singletonList(new BranchSpec("")),
-                null, tool.getName(), Collections.emptyList()));
-        mp.getPublishersList().add(new TestGitPublisher(
-                Collections.singletonList(new TagToPush("origin","foo","message",true, false)),
-                Collections.emptyList(),
-                Collections.emptyList(),
-                true, true, false) {
-            @Override
-            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener) throws InterruptedException, IOException {
-                run.incrementAndGet();
-                try {
-                    return super.perform(build, launcher, listener);
-                } finally {
-                    // until the 3rd one (which is the last one), we shouldn't create a tag
-                    if (run.get() < 3) {
-                        try {
-                            assertFalse(existsTag("foo"));
-                        } catch (Exception x) {
-                            throw new AssertionError(x);
-                        }
-                    }
-                }
-            }
+                null,
+                tool.getName(),
+                Collections.emptyList()));
+        mp.getPublishersList()
+                .add(
+                        new TestGitPublisher(
+                                Collections.singletonList(new TagToPush("origin", "foo", "message", true, false)),
+                                Collections.emptyList(),
+                                Collections.emptyList(),
+                                true,
+                                true,
+                                false) {
+                            @Override
+                            public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+                                    throws InterruptedException, IOException {
+                                run.incrementAndGet();
+                                try {
+                                    return super.perform(build, launcher, listener);
+                                } finally {
+                                    // until the 3rd one (which is the last one), we shouldn't create a tag
+                                    if (run.get() < 3) {
+                                        try {
+                                            assertFalse(existsTag("foo"));
+                                        } catch (Exception x) {
+                                            throw new AssertionError(x);
+                                        }
+                                    }
+                                }
+                            }
 
-            @Override
-            public BuildStepDescriptor getDescriptor() {
-                return (BuildStepDescriptor)Jenkins.get().getDescriptorOrDie(GitPublisher.class); // fake
-            }
+                            @Override
+                            public BuildStepDescriptor getDescriptor() {
+                                return (BuildStepDescriptor)
+                                        Jenkins.get().getDescriptorOrDie(GitPublisher.class); // fake
+                            }
 
-            @Serial
-            private Object writeReplace() { return new NullSCM(); }
-        });
+                            @Serial
+                            private Object writeReplace() {
+                                return new NullSCM();
+                            }
+                        });
 
         MatrixBuild b = r.buildAndAssertSuccess(mp);
 
         /* I don't understand why the log reports pushing tag to repo origin but the tag is not pushed */
-        assertThat(b.getLog(50),
-                   hasItems("remote: Counting objects",
-                            "Pushing tag foo to repo origin"));
+        assertThat(b.getLog(50), hasItems("remote: Counting objects", "Pushing tag foo to repo origin"));
         /* JGit implementation includes PushCommand, but it fails to push the tag */
         assertFalse(existsTag("foo"));
     }
@@ -252,19 +268,19 @@ class GitPublisherTest extends AbstractGitProject {
         FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null,
-                Collections.emptyList());
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, Collections.emptyList());
         scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-        project.getPublishersList().add(new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(new BranchToPush("origin", "integration")),
-                Collections.emptyList(),
-                true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
         // create initial commit and then run the build against it:
         commitNewFile("commitFileBase");
@@ -279,7 +295,6 @@ class GitPublisherTest extends AbstractGitProject {
 
         String sha1 = getHeadRevision(build1, "integration");
         assertEquals(sha1, testGitClient.revParse(Constants.HEAD).name());
-
     }
 
     @Issue("JENKINS-12402")
@@ -288,19 +303,21 @@ class GitPublisherTest extends AbstractGitProject {
         FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null,
-                Collections.emptyList());
-        scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, MergeCommand.GitPluginFastForwardMode.FF)));
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, Collections.emptyList());
+        scm.getExtensions()
+                .add(new PreBuildMerge(
+                        new UserMergeOptions("origin", "integration", null, MergeCommand.GitPluginFastForwardMode.FF)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-        project.getPublishersList().add(new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(new BranchToPush("origin", "integration")),
-                Collections.emptyList(),
-                true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
         // create initial commit and then run the build against it:
         commitNewFile("commitFileBase");
@@ -308,7 +325,10 @@ class GitPublisherTest extends AbstractGitProject {
         final FreeStyleBuild build1 = build(project, Result.SUCCESS, "commitFileBase");
         assertTrue(build1.getWorkspace().child("commitFileBase").exists());
         String shaIntegration = getHeadRevision(build1, "integration");
-        assertEquals(shaIntegration, testGitClient.revParse(Constants.HEAD).name(), "the integration branch should be at HEAD");
+        assertEquals(
+                shaIntegration,
+                testGitClient.revParse(Constants.HEAD).name(),
+                "the integration branch should be at HEAD");
 
         // create a new branch and build, this results in a fast-forward merge
         testGitClient.checkout("master");
@@ -329,12 +349,12 @@ class GitPublisherTest extends AbstractGitProject {
         assertTrue(build2.getWorkspace().child("commitFile1").exists());
         shaIntegration = getHeadRevision(build2, "integration");
         String shaHead = testGitClient.revParse(Constants.HEAD).name();
-        assertEquals(shaIntegration,shaBranch1, "the integration branch and branch1 should line up");
-        assertEquals(shaIntegration,shaHead, "the integration branch should be at HEAD");
+        assertEquals(shaIntegration, shaBranch1, "the integration branch and branch1 should line up");
+        assertEquals(shaIntegration, shaHead, "the integration branch should be at HEAD");
         // integration should have master as the parent commit
         List<ObjectId> revList = testGitClient.revList("integration^1");
         ObjectId integrationParent = revList.get(0);
-        assertEquals(master,integrationParent,"Fast-forward merge should have had master as a parent");
+        assertEquals(master, integrationParent, "Fast-forward merge should have had master as a parent");
 
         // create a second branch off of master, so as to force a merge commit and to test
         // that --ff gracefully falls back to a merge commit
@@ -361,9 +381,9 @@ class GitPublisherTest extends AbstractGitProject {
         assertTrue(build1.getWorkspace().child(commitFile2).exists());
         // the integration branch should have branch1 and branch2 as parents
         revList = testGitClient.revList("integration^1");
-        assertEquals(revList.get(0).name(),shaBranch1,"Integration should have branch1 as a parent");
+        assertEquals(revList.get(0).name(), shaBranch1, "Integration should have branch1 as a parent");
         revList = testGitClient.revList("integration^2");
-        assertEquals(revList.get(0).name(),shaBranch2,"Integration should have branch2 as a parent");
+        assertEquals(revList.get(0).name(), shaBranch2, "Integration should have branch2 as a parent");
     }
 
     @Issue("JENKINS-12402")
@@ -372,19 +392,21 @@ class GitPublisherTest extends AbstractGitProject {
         FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null,
-                Collections.emptyList());
-        scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, MergeCommand.GitPluginFastForwardMode.NO_FF)));
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, Collections.emptyList());
+        scm.getExtensions()
+                .add(new PreBuildMerge(new UserMergeOptions(
+                        "origin", "integration", null, MergeCommand.GitPluginFastForwardMode.NO_FF)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-        project.getPublishersList().add(new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(new BranchToPush("origin", "integration")),
-                Collections.emptyList(),
-                true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
         // create initial commit and then run the build against it:
         commitNewFile("commitFileBase");
@@ -392,7 +414,8 @@ class GitPublisherTest extends AbstractGitProject {
         final FreeStyleBuild build1 = build(project, Result.SUCCESS, "commitFileBase");
         assertTrue(build1.getWorkspace().child("commitFileBase").exists());
         String shaIntegration = getHeadRevision(build1, "integration");
-        assertEquals(shaIntegration, testGitClient.revParse(Constants.HEAD).name(), "integration branch should be at HEAD");
+        assertEquals(
+                shaIntegration, testGitClient.revParse(Constants.HEAD).name(), "integration branch should be at HEAD");
 
         // create a new branch and build
         // This would be a fast-forward merge, but we're calling for --no-ff and that should work
@@ -417,9 +440,9 @@ class GitPublisherTest extends AbstractGitProject {
         //
         assertTrue(build2.getWorkspace().child("commitFile1").exists());
         List<ObjectId> revList = testGitClient.revList("integration^1");
-        assertEquals(revList.get(0),master,"Integration should have master as a parent");
+        assertEquals(revList.get(0), master, "Integration should have master as a parent");
         revList = testGitClient.revList("integration^2");
-        assertEquals(revList.get(0).name(),shaBranch1,"Integration should have branch1 as a parent");
+        assertEquals(revList.get(0).name(), shaBranch1, "Integration should have branch1 as a parent");
 
         // create a second branch off of master, so as to test that --no-ff is published as expected
         testGitClient.checkout("master");
@@ -445,13 +468,13 @@ class GitPublisherTest extends AbstractGitProject {
         //     |/
         //     * a5dda1a (master) Initial Commit
         //
-        assertTrue(build1.getWorkspace().child(commitFile1).exists(),"commitFile1 should exist in the workspace");
-        assertTrue(build1.getWorkspace().child(commitFile2).exists(),"commitFile2 should exist in the workspace");
+        assertTrue(build1.getWorkspace().child(commitFile1).exists(), "commitFile1 should exist in the workspace");
+        assertTrue(build1.getWorkspace().child(commitFile2).exists(), "commitFile2 should exist in the workspace");
         // the integration branch should have branch1 and branch2 as parents
         revList = testGitClient.revList("integration^1");
-        assertEquals(revList.get(0),mergeCommit,"Integration should have the first merge commit as a parent");
+        assertEquals(revList.get(0), mergeCommit, "Integration should have the first merge commit as a parent");
         revList = testGitClient.revList("integration^2");
-        assertEquals(revList.get(0).name(),shaBranch2,"Integration should have branch2 as a parent");
+        assertEquals(revList.get(0).name(), shaBranch2, "Integration should have branch2 as a parent");
     }
 
     @Issue("JENKINS-12402")
@@ -460,19 +483,21 @@ class GitPublisherTest extends AbstractGitProject {
         FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null,
-                Collections.emptyList());
-        scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, MergeCommand.GitPluginFastForwardMode.FF_ONLY)));
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, Collections.emptyList());
+        scm.getExtensions()
+                .add(new PreBuildMerge(new UserMergeOptions(
+                        "origin", "integration", null, MergeCommand.GitPluginFastForwardMode.FF_ONLY)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-        project.getPublishersList().add(new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(new BranchToPush("origin", "integration")),
-                Collections.emptyList(),
-                true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
         // create initial commit and then run the build against it:
         commitNewFile("commitFileBase");
@@ -500,15 +525,15 @@ class GitPublisherTest extends AbstractGitProject {
         //     * f4d190c (HEAD, integration, branch1) Commit number 1
         //     * f787536 (master) Initial Commit
         //
-        assertTrue(build2.getWorkspace().child("commitFile1").exists(),"commitFile1 should exist in the workspace");
+        assertTrue(build2.getWorkspace().child("commitFile1").exists(), "commitFile1 should exist in the workspace");
         shaIntegration = getHeadRevision(build2, "integration");
         String shaHead = testGitClient.revParse(Constants.HEAD).name();
-        assertEquals(shaIntegration,shaBranch1, "integration and branch1 should line up");
-        assertEquals(shaIntegration,shaHead, "integration and head should line up");
+        assertEquals(shaIntegration, shaBranch1, "integration and branch1 should line up");
+        assertEquals(shaIntegration, shaHead, "integration and head should line up");
         // integration should have master as the parent commit
         List<ObjectId> revList = testGitClient.revList("integration^1");
         ObjectId integrationParent = revList.get(0);
-        assertEquals(master,integrationParent,"Fast-forward merge should have had master as a parent");
+        assertEquals(master, integrationParent, "Fast-forward merge should have had master as a parent");
 
         // create a second branch off of master, so as to force a merge commit
         // but the publish will fail as --ff-only cannot work with a parallel branch
@@ -527,49 +552,68 @@ class GitPublisherTest extends AbstractGitProject {
         //     | * 79c49b2 (integration, branch1) Commit number 1
         //     |/
         //     * ebffeb3 (master) Initial Commit
-        assertFalse(build2.getWorkspace().child("commitFile1").exists(),"commitFile1 should not exist in the workspace");
-        assertTrue(build2.getWorkspace().child("commitFile2").exists(),"commitFile2 should exist in the workspace");
+        assertFalse(
+                build2.getWorkspace().child("commitFile1").exists(), "commitFile1 should not exist in the workspace");
+        assertTrue(build2.getWorkspace().child("commitFile2").exists(), "commitFile2 should exist in the workspace");
         revList = testGitClient.revList("branch2^1");
-        assertEquals(revList.get(0),master,"branch2 should have master as a parent");
-        assertThrows(NullPointerException.class, () -> testGitClient.revList("branch2^2"), "branch2 should have no other parent than master");
+        assertEquals(revList.get(0), master, "branch2 should have master as a parent");
+        assertThrows(
+                NullPointerException.class,
+                () -> testGitClient.revList("branch2^2"),
+                "branch2 should have no other parent than master");
     }
 
     @Issue("JENKINS-24786")
     @Test
-    void testPushEnvVarsInRemoteConfig() throws Exception{
-    	FreeStyleProject project = setupSimpleProject("master");
+    void testPushEnvVarsInRemoteConfig() throws Exception {
+        FreeStyleProject project = setupSimpleProject("master");
 
         // create second (bare) test repository as target
         TaskListener listener = StreamTaskListener.fromStderr();
         TestGitRepo testTargetRepo = new TestGitRepo("target", newFolder(tmpFolder, "push_env_vars"), listener);
-    	testTargetRepo.git.init_().workspace(testTargetRepo.gitDir.getAbsolutePath()).bare(true).execute();
-        testTargetRepo.commit("lostTargetFile", new PersonIdent("John Doe", "john@example.com"), "Initial Target Commit");
+        testTargetRepo
+                .git
+                .init_()
+                .workspace(testTargetRepo.gitDir.getAbsolutePath())
+                .bare(true)
+                .execute();
+        testTargetRepo.commit(
+                "lostTargetFile", new PersonIdent("John Doe", "john@example.com"), "Initial Target Commit");
 
         // add second test repository as remote repository with environment variables
         List<UserRemoteConfig> remoteRepositories = remoteConfigs();
-    	remoteRepositories.add(new UserRemoteConfig("$TARGET_URL", "$TARGET_NAME", "+refs/heads/$TARGET_BRANCH:refs/remotes/$TARGET_NAME/$TARGET_BRANCH", null));
+        remoteRepositories.add(new UserRemoteConfig(
+                "$TARGET_URL",
+                "$TARGET_NAME",
+                "+refs/heads/$TARGET_BRANCH:refs/remotes/$TARGET_NAME/$TARGET_BRANCH",
+                null));
 
         GitSCM scm = new GitSCM(
                 remoteRepositories,
                 Collections.singletonList(new BranchSpec("origin/master")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
 
         // add parameters for remote repository configuration
         project.addProperty(new ParametersDefinitionProperty(
-        		new StringParameterDefinition("TARGET_URL", testTargetRepo.gitDir.getAbsolutePath()),
-        		new StringParameterDefinition("TARGET_NAME", "target"),
-        		new StringParameterDefinition("TARGET_BRANCH", "master")));
+                new StringParameterDefinition("TARGET_URL", testTargetRepo.gitDir.getAbsolutePath()),
+                new StringParameterDefinition("TARGET_NAME", "target"),
+                new StringParameterDefinition("TARGET_BRANCH", "master")));
 
         String tag_name = "test-tag";
         String note_content = "Test Note";
 
-        project.getPublishersList().add(new TestGitPublisher(
-        		Collections.singletonList(new TagToPush("$TARGET_NAME", tag_name, "", false, false)),
-                Collections.singletonList(new BranchToPush("$TARGET_NAME", "$TARGET_BRANCH")),
-                Collections.singletonList(new NoteToPush("$TARGET_NAME", note_content, Constants.R_NOTES_COMMITS, false)),
-                true, false, true));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.singletonList(new TagToPush("$TARGET_NAME", tag_name, "", false, false)),
+                        Collections.singletonList(new BranchToPush("$TARGET_NAME", "$TARGET_BRANCH")),
+                        Collections.singletonList(
+                                new NoteToPush("$TARGET_NAME", note_content, Constants.R_NOTES_COMMITS, false)),
+                        true,
+                        false,
+                        true));
 
         commitNewFile("commitFile");
         testGitClient.tag(tag_name, "Comment");
@@ -580,18 +624,18 @@ class GitPublisherTest extends AbstractGitProject {
         // check if everything reached target repository
         assertEquals(expectedCommit, testTargetRepo.git.revParse("master"));
         assertTrue(existsTagInRepo(testTargetRepo.git, tag_name));
-
     }
 
     @Issue("JENKINS-24082")
     @Test
     void testForcePush() throws Exception {
-    	FreeStyleProject project = setupSimpleProject("master");
+        FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
                 remoteConfigs(),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
 
@@ -599,7 +643,9 @@ class GitPublisherTest extends AbstractGitProject {
                 Collections.emptyList(),
                 Collections.singletonList(new BranchToPush("origin", "otherbranch")),
                 Collections.emptyList(),
-                true, true, true);
+                true,
+                true,
+                true);
         project.getPublishersList().add(forcedPublisher);
 
         // Create a commit on the master branch in the test repo
@@ -646,7 +692,9 @@ class GitPublisherTest extends AbstractGitProject {
                 Collections.emptyList(),
                 Collections.singletonList(new BranchToPush("origin", "otherbranch")),
                 Collections.emptyList(),
-                true, true, false);
+                true,
+                true,
+                false);
         project.getPublishersList().add(unforcedPublisher);
 
         // build will attempts to merge and push to "otherbranch" in test repo.
@@ -680,35 +728,36 @@ class GitPublisherTest extends AbstractGitProject {
     @Issue("JENKINS-17769")
     @Test
     void testMergeAndPushWithSkipTagEnabled() throws Exception {
-      FreeStyleProject project = setupSimpleProject("master");
+        FreeStyleProject project = setupSimpleProject("master");
 
         GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null, new ArrayList<>());
+                remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, new ArrayList<>());
         scm.getExtensions().add(new PreBuildMerge(new UserMergeOptions("origin", "integration", null, null)));
         scm.getExtensions().add(new LocalBranch("integration"));
         project.setScm(scm);
 
-      project.getPublishersList().add(new TestGitPublisher(
-          Collections.emptyList(),
-          Collections.singletonList(new BranchToPush("origin", "integration")),
-          Collections.emptyList(),
-          true, true, false));
+        project.getPublishersList()
+                .add(new TestGitPublisher(
+                        Collections.emptyList(),
+                        Collections.singletonList(new BranchToPush("origin", "integration")),
+                        Collections.emptyList(),
+                        true,
+                        true,
+                        false));
 
-      // create initial commit and then run the build against it:
-      commitNewFile("commitFileBase");
-      testGitClient.branch("integration");
-      build(project, Result.SUCCESS, "commitFileBase");
+        // create initial commit and then run the build against it:
+        commitNewFile("commitFileBase");
+        testGitClient.branch("integration");
+        build(project, Result.SUCCESS, "commitFileBase");
 
-      testGitClient.checkout(null, "topic1");
-      final String commitFile1 = "commitFile1";
-      commitNewFile(commitFile1);
-      final FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
-      assertTrue(build1.getWorkspace().child(commitFile1).exists());
+        testGitClient.checkout(null, "topic1");
+        final String commitFile1 = "commitFile1";
+        commitNewFile(commitFile1);
+        final FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
+        assertTrue(build1.getWorkspace().child(commitFile1).exists());
 
-      String sha1 = getHeadRevision(build1, "integration");
-      assertEquals(sha1, testGitClient.revParse(Constants.HEAD).name());
+        String sha1 = getHeadRevision(build1, "integration");
+        assertEquals(sha1, testGitClient.revParse(Constants.HEAD).name());
     }
 
     @Test
@@ -718,7 +767,8 @@ class GitPublisherTest extends AbstractGitProject {
         GitSCM scm = new GitSCM(
                 remoteConfigs(),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null,
+                null,
+                null,
                 Collections.emptyList());
         project.setScm(scm);
 
@@ -726,10 +776,7 @@ class GitPublisherTest extends AbstractGitProject {
         btp.setRebaseBeforePush(true);
 
         GitPublisher rebasedPublisher = new TestGitPublisher(
-                Collections.emptyList(),
-                Collections.singletonList(btp),
-                Collections.emptyList(),
-                true, true, true);
+                Collections.emptyList(), Collections.singletonList(btp), Collections.emptyList(), true, true, true);
         project.getPublishersList().add(rebasedPublisher);
 
         project.getBuildersList().add(new LongRunningCommit(testGitDir));
@@ -749,7 +796,6 @@ class GitPublisherTest extends AbstractGitProject {
         // * 64e71e7 (origin/master) Added a file named commitFile1
         // * b2578eb init
 
-
         // as we have set "rebaseBeforePush" to true we expect all files to be present after the build.
         FreeStyleBuild build = build(project, Result.SUCCESS, "commitFile1", "commitFile2");
     }
@@ -758,8 +804,8 @@ class GitPublisherTest extends AbstractGitProject {
     @Test
     void testMergeAndPushWithCharacteristicEnvVar() throws Exception {
         // jgit doesn't work because of missing PerBuildTag
-        //GitTool tool = new JGitTool(Collections.emptyList());
-        //r.jenkins.getDescriptorByType(GitTool.DescriptorImpl.class).setInstallations(tool);
+        // GitTool tool = new JGitTool(Collections.emptyList());
+        // r.jenkins.getDescriptorByType(GitTool.DescriptorImpl.class).setInstallations(tool);
         FreeStyleProject project = setupSimpleProject("master");
 
         /*
@@ -801,14 +847,12 @@ class GitPublisherTest extends AbstractGitProject {
         List<GitSCMExtension> scmExtensions = new ArrayList<>();
         scmExtensions.add(new PreBuildMerge(new UserMergeOptions("origin", envReference, null, null)));
         scmExtensions.add(new LocalBranch(envReference));
-        GitSCM scm = new GitSCM(
-                remoteConfigs(),
-                Collections.singletonList(new BranchSpec("*")),
-                null, null, scmExtensions);
+        GitSCM scm =
+                new GitSCM(remoteConfigs(), Collections.singletonList(new BranchSpec("*")), null, null, scmExtensions);
         project.setScm(scm);
 
         String tagNameReference = envReference + "-tag"; // ${BRANCH_NAME}-tag
-        String tagNameValue = envValue + "-tag";         // master-tag
+        String tagNameValue = envValue + "-tag"; // master-tag
         String tagMessageReference = envReference + " tag message";
         String noteReference = "note for " + envReference;
         String noteValue = "note for " + envValue;
@@ -816,7 +860,9 @@ class GitPublisherTest extends AbstractGitProject {
                 Collections.singletonList(new TagToPush("origin", tagNameReference, tagMessageReference, false, true)),
                 Collections.singletonList(new BranchToPush("origin", envReference)),
                 Collections.singletonList(new NoteToPush("origin", noteReference, Constants.R_NOTES_COMMITS, false)),
-                true, true, true);
+                true,
+                true,
+                true);
         assertTrue(publisher.isForcePush());
         assertTrue(publisher.isPushBranches());
         assertTrue(publisher.isPushMerge());
@@ -842,7 +888,8 @@ class GitPublisherTest extends AbstractGitProject {
         String build0HeadBranch = getHeadRevision(build0, envValue);
         assertEquals(build0HeadBranch, initialCommit.getName());
         assertTrue(testGitClient.tagExists(tagNameValue), tagNameValue + " not in " + testGitClient);
-        assertTrue(build0.getWorkspace().child(".git/refs/tags/" + tagNameValue).exists(), tagNameValue + " not in build");
+        assertTrue(
+                build0.getWorkspace().child(".git/refs/tags/" + tagNameValue).exists(), tagNameValue + " not in build");
 
         // Create a topic branch in the source repository and commit to topic branch
         String topicBranch = envValue + "-topic1";
@@ -858,12 +905,12 @@ class GitPublisherTest extends AbstractGitProject {
         final FreeStyleBuild build1 = build(project, Result.SUCCESS, commitFile1);
         FilePath myWorkspace = build1.getWorkspace();
         assertTrue(myWorkspace.child(commitFile1).exists());
-        assertTrue(myWorkspace.child(".git/refs/tags/" + tagNameValue).exists(), "Tag " + tagNameValue + " not in build");
+        assertTrue(
+                myWorkspace.child(".git/refs/tags/" + tagNameValue).exists(), "Tag " + tagNameValue + " not in build");
 
         String build1Head = getHeadRevision(build1, envValue);
         assertEquals(build1Head, testGitClient.revParse(Constants.HEAD).name());
         assertEquals(topicCommit.getName(), build1Head, "Wrong head commit in build1");
-
     }
 
     /**
@@ -943,7 +990,8 @@ class LongRunningCommit extends Builder {
     }
 
     @Override
-    public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener) throws InterruptedException, IOException {
+    public boolean perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener)
+            throws InterruptedException, IOException {
         try {
             return _perform(build, launcher, listener);
         } catch (Exception x) {
@@ -952,7 +1000,8 @@ class LongRunningCommit extends Builder {
     }
 
     private boolean _perform(AbstractBuild<?, ?> build, Launcher launcher, BuildListener listener) throws Exception {
-        TestGitRepo workspaceGit = new TestGitRepo("workspace", new File(build.getWorkspace().getRemote()), listener);
+        TestGitRepo workspaceGit =
+                new TestGitRepo("workspace", new File(build.getWorkspace().getRemote()), listener);
         TestGitRepo remoteGit = new TestGitRepo("remote", this.remoteGitDir, listener);
 
         // simulate an external commit and push to the remote during the build of our project.

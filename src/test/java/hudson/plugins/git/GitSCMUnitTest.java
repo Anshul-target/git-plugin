@@ -23,8 +23,12 @@
  */
 package hudson.plugins.git;
 
-import hudson.EnvVars;
 import static hudson.plugins.git.GitSCM.createRepoList;
+import static org.hamcrest.MatcherAssert.*;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import hudson.EnvVars;
 import hudson.plugins.git.browser.GitRepositoryBrowser;
 import hudson.plugins.git.browser.GithubWeb;
 import hudson.plugins.git.opt.PreBuildMergeOptions;
@@ -32,8 +36,6 @@ import hudson.plugins.git.util.AncestryBuildChooser;
 import hudson.plugins.git.util.BuildChooser;
 import hudson.plugins.git.util.DefaultBuildChooser;
 import hudson.scm.RepositoryBrowser;
-import org.junit.jupiter.api.Test;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -41,11 +43,8 @@ import java.util.List;
 import org.eclipse.jgit.lib.Config;
 import org.eclipse.jgit.transport.RemoteConfig;
 import org.eclipse.jgit.transport.URIish;
-import static org.junit.jupiter.api.Assertions.*;
-
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.Issue;
-import static org.hamcrest.MatcherAssert.*;
-import static org.hamcrest.Matchers.*;
 
 class GitSCMUnitTest {
 
@@ -83,13 +82,22 @@ class GitSCMUnitTest {
         assertUserRemoteConfigListEquals(remoteConfigList, expectedRemoteConfigList);
     }
 
-    private void assertUserRemoteConfigListEquals(List<UserRemoteConfig> remoteConfigList, List<UserRemoteConfig> expectedRemoteConfigList) {
+    private void assertUserRemoteConfigListEquals(
+            List<UserRemoteConfig> remoteConfigList, List<UserRemoteConfig> expectedRemoteConfigList) {
         /* UserRemoteConfig lacks an equals method - ugh */
         assertThat(remoteConfigList.toString(), is(expectedRemoteConfigList.toString()));
-        assertThat(remoteConfigList.get(0).getUrl(), is(expectedRemoteConfigList.get(0).getUrl()));
-        assertThat(remoteConfigList.get(0).getName(), is(expectedRemoteConfigList.get(0).getName()));
-        assertThat(remoteConfigList.get(0).getRefspec(), is(expectedRemoteConfigList.get(0).getRefspec()));
-        assertThat(remoteConfigList.get(0).getCredentialsId(), is(expectedRemoteConfigList.get(0).getCredentialsId()));
+        assertThat(
+                remoteConfigList.get(0).getUrl(),
+                is(expectedRemoteConfigList.get(0).getUrl()));
+        assertThat(
+                remoteConfigList.get(0).getName(),
+                is(expectedRemoteConfigList.get(0).getName()));
+        assertThat(
+                remoteConfigList.get(0).getRefspec(),
+                is(expectedRemoteConfigList.get(0).getRefspec()));
+        assertThat(
+                remoteConfigList.get(0).getCredentialsId(),
+                is(expectedRemoteConfigList.get(0).getCredentialsId()));
         assertThat(remoteConfigList.size(), is(1));
     }
 
@@ -218,36 +226,48 @@ class GitSCMUnitTest {
     @Test
     void testRequiresWorkspaceForPollingSingleBranch() throws Exception {
         /* Force single-branch use case */
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertFalse(bigGitSCM.requiresWorkspaceForPolling());
     }
 
     @Test
     void testRequiresWorkspaceForPollingSingleBranchWithRemoteName() throws Exception {
         /* Force single-branch use case */
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("origin/master")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertFalse(bigGitSCM.requiresWorkspaceForPolling());
     }
 
     @Test
     void testRequiresWorkspaceForPollingSingleBranchWithWildcardRemoteName() throws Exception {
         /* Force single-branch use case */
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("*/master")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertFalse(bigGitSCM.requiresWorkspaceForPolling());
     }
 
     @Test
     void testRequiresWorkspaceForPollingSingleBranchWithWildcardSuffix() throws Exception {
         /* Force single-branch use case */
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("master*")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertTrue(bigGitSCM.requiresWorkspaceForPolling());
     }
 
@@ -257,9 +277,7 @@ class GitSCMUnitTest {
         List<BranchSpec> branches = new ArrayList<>();
         branches.add(new BranchSpec("master"));
         branches.add(new BranchSpec("origin/master"));
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
-                branches,
-                null, null, Collections.emptyList());
+        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null), branches, null, null, Collections.emptyList());
         assertTrue(bigGitSCM.requiresWorkspaceForPolling());
     }
 
@@ -268,9 +286,12 @@ class GitSCMUnitTest {
         /* Multi-branch use case */
         EnvVars env = new EnvVars();
         env.put("A", "");
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("${A}")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertFalse(bigGitSCM.requiresWorkspaceForPolling(env));
     }
 
@@ -288,9 +309,12 @@ class GitSCMUnitTest {
     @Test
     @Deprecated
     void testIsDoGenerateSubmoduleConfigurationsTrue() throws Exception {
-        GitSCM bigGitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM bigGitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertFalse(bigGitSCM.isDoGenerateSubmoduleConfigurations());
     }
 
@@ -304,7 +328,9 @@ class GitSCMUnitTest {
     private void assertBranchSpecListEquals(List<BranchSpec> branchList, List<BranchSpec> expectedBranchList) {
         int expectedIndex = 0;
         for (BranchSpec branchSpec : branchList) {
-            assertThat(branchSpec.getName(), is(expectedBranchList.get(expectedIndex++).getName()));
+            assertThat(
+                    branchSpec.getName(),
+                    is(expectedBranchList.get(expectedIndex++).getName()));
         }
         assertThat(branchList.size(), is(expectedBranchList.size()));
     }
@@ -340,9 +366,12 @@ class GitSCMUnitTest {
     @Issue("JENKINS-68562")
     @Test
     void testAbortIfSourceIsLocal() throws Exception {
-        GitSCM gitSCM = new GitSCM(createRepoList(repoURL, null),
+        GitSCM gitSCM = new GitSCM(
+                createRepoList(repoURL, null),
                 Collections.singletonList(new BranchSpec("master")),
-                null, null, Collections.emptyList());
+                null,
+                null,
+                Collections.emptyList());
         assertDoesNotThrow(gitSCM::abortIfSourceIsLocal, "https remote URLs should always be valid");
     }
 }

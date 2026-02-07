@@ -1,9 +1,9 @@
 package hudson.plugins.git;
 
-import hudson.views.ListViewColumn;
 import hudson.Extension;
 import hudson.model.Item;
 import hudson.scm.SCM;
+import hudson.views.ListViewColumn;
 import hudson.views.ListViewColumnDescriptor;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,15 +19,15 @@ import org.kohsuke.stapler.DataBoundConstructor;
 public class GitBranchSpecifierColumn extends ListViewColumn {
 
     @DataBoundConstructor
-    public GitBranchSpecifierColumn() { }
+    public GitBranchSpecifierColumn() {}
 
-    public List<String> getBranchSpecifier( final Item item ) {
+    public List<String> getBranchSpecifier(final Item item) {
         List<String> branchSpec = new ArrayList<>();
         SCMTriggerItem s = SCMTriggerItem.SCMTriggerItems.asSCMTriggerItem(item);
-        if(s != null) {
-            for(SCM scm : s.getSCMs()) {
+        if (s != null) {
+            for (SCM scm : s.getSCMs()) {
                 if (scm instanceof GitSCM gitScm) {
-                    for(BranchSpec spec : gitScm.getBranches()) {
+                    for (BranchSpec spec : gitScm.getBranches()) {
                         branchSpec.add(spec.getName());
                     }
                 }
@@ -52,7 +52,5 @@ public class GitBranchSpecifierColumn extends ListViewColumn {
         public boolean shownByDefault() {
             return false;
         }
-
     }
-
 }

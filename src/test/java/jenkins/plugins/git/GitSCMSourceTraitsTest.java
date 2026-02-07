@@ -1,5 +1,17 @@
 package jenkins.plugins.git;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasProperty;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+
 import hudson.plugins.git.browser.BitbucketWeb;
 import hudson.plugins.git.extensions.impl.AuthorInChangelog;
 import hudson.plugins.git.extensions.impl.CheckoutOption;
@@ -13,10 +25,8 @@ import hudson.plugins.git.extensions.impl.SparseCheckoutPaths;
 import hudson.plugins.git.extensions.impl.SubmoduleOption;
 import hudson.plugins.git.extensions.impl.UserIdentity;
 import hudson.plugins.git.extensions.impl.WipeWorkspace;
-
 import java.util.Collections;
 import jenkins.model.Jenkins;
-
 import jenkins.plugins.git.traits.AuthorInChangelogTrait;
 import jenkins.plugins.git.traits.BranchDiscoveryTrait;
 import jenkins.plugins.git.traits.CheckoutOptionTrait;
@@ -44,18 +54,6 @@ import org.junit.jupiter.api.TestInfo;
 import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
-import static org.hamcrest.Matchers.allOf;
-import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsInAnyOrder;
-import static org.hamcrest.Matchers.empty;
-import static org.hamcrest.Matchers.hasItems;
-import static org.hamcrest.Matchers.hasProperty;
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.instanceOf;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.nullValue;
-import static org.hamcrest.MatcherAssert.assertThat;
-
 @WithJenkins
 class GitSCMSourceTraitsTest {
     /**
@@ -70,8 +68,8 @@ class GitSCMSourceTraitsTest {
     }
 
     private GitSCMSource load(String dataSet) {
-        return (GitSCMSource) Jenkins.XSTREAM2.fromXML(
-                getClass().getResource(getClass().getSimpleName() + "/" + dataSet + ".xml"));
+        return (GitSCMSource)
+                Jenkins.XSTREAM2.fromXML(getClass().getResource(getClass().getSimpleName() + "/" + dataSet + ".xml"));
     }
 
     @BeforeAll
@@ -119,28 +117,23 @@ class GitSCMSourceTraitsTest {
     private void verifyCleanCheckoutTraits(boolean deleteUntrackedNestedRepositories) {
         GitSCMSource instance = load();
 
-        assertThat(instance.getTraits(),
+        assertThat(
+                instance.getTraits(),
                 hasItems(
                         allOf(
                                 instanceOf(CleanBeforeCheckoutTrait.class),
-                                hasProperty("extension",
+                                hasProperty(
+                                        "extension",
                                         hasProperty(
                                                 "deleteUntrackedNestedRepositories",
-                                                is(deleteUntrackedNestedRepositories)
-                                        )
-                                )
-                        ),
+                                                is(deleteUntrackedNestedRepositories)))),
                         allOf(
                                 instanceOf(CleanAfterCheckoutTrait.class),
-                                hasProperty("extension",
+                                hasProperty(
+                                        "extension",
                                         hasProperty(
                                                 "deleteUntrackedNestedRepositories",
-                                                is(deleteUntrackedNestedRepositories)
-                                        )
-                                )
-                        )
-                )
-        );
+                                                is(deleteUntrackedNestedRepositories))))));
     }
 
     // Includes tests of deprecated methods getIncludes, getExcludes, & getRawRefSpecs
@@ -151,35 +144,31 @@ class GitSCMSourceTraitsTest {
         assertThat(instance.getId(), is("fd2380f8-d34f-48d5-8006-c34542bc4a89"));
         assertThat(instance.getRemote(), is("git://git.test/example.git"));
         assertThat(instance.getCredentialsId(), is("e4d8c11a-0d24-472f-b86b-4b017c160e9a"));
-        assertThat(instance.getTraits(),
+        assertThat(
+                instance.getTraits(),
                 containsInAnyOrder(
                         Matchers.instanceOf(BranchDiscoveryTrait.class),
                         Matchers.allOf(
                                 instanceOf(WildcardSCMHeadFilterTrait.class),
                                 hasProperty("includes", is("foo/*")),
-                                hasProperty("excludes", is("bar/*"))
-                        ),
+                                hasProperty("excludes", is("bar/*"))),
                         Matchers.allOf(
                                 instanceOf(CheckoutOptionTrait.class),
-                                hasProperty("extension",
-                                        hasProperty("timeout", is(5))
-                                )
-                        ),
+                                hasProperty("extension", hasProperty("timeout", is(5)))),
                         Matchers.allOf(
                                 instanceOf(CloneOptionTrait.class),
-                                hasProperty("extension",
+                                hasProperty(
+                                        "extension",
                                         allOf(
                                                 hasProperty("shallow", is(true)),
                                                 hasProperty("noTags", is(true)),
                                                 hasProperty("reference", is("origin/foo")),
                                                 hasProperty("timeout", is(3)),
-                                                hasProperty("depth", is(3))
-                                        )
-                                )
-                        ),
+                                                hasProperty("depth", is(3))))),
                         Matchers.allOf(
                                 instanceOf(SubmoduleOptionTrait.class),
-                                hasProperty("extension",
+                                hasProperty(
+                                        "extension",
                                         allOf(
                                                 hasProperty("disableSubmodules", is(true)),
                                                 hasProperty("recursiveSubmodules", is(true)),
@@ -189,37 +178,23 @@ class GitSCMSourceTraitsTest {
                                                 hasProperty("timeout", is(4)),
                                                 hasProperty("shallow", is(true)),
                                                 hasProperty("depth", is(3)),
-                                                hasProperty("threads", is(4))
-                                        )
-                                )
-                        ),
+                                                hasProperty("threads", is(4))))),
                         Matchers.allOf(
                                 instanceOf(LocalBranchTrait.class),
-                                hasProperty("extension",
-                                        hasProperty("localBranch", is("**"))
-                                )
-                        ),
+                                hasProperty("extension", hasProperty("localBranch", is("**")))),
                         Matchers.allOf(
                                 instanceOf(CleanBeforeCheckoutTrait.class),
-                                hasProperty("extension",
-                                        hasProperty("deleteUntrackedNestedRepositories", is(true))
-                                )
-                        ),
+                                hasProperty("extension", hasProperty("deleteUntrackedNestedRepositories", is(true)))),
                         Matchers.allOf(
                                 instanceOf(CleanAfterCheckoutTrait.class),
-                                hasProperty("extension",
-                                        hasProperty("deleteUntrackedNestedRepositories", is(true))
-                                )
-                        ),
+                                hasProperty("extension", hasProperty("deleteUntrackedNestedRepositories", is(true)))),
                         Matchers.allOf(
                                 instanceOf(UserIdentityTrait.class),
-                                hasProperty("extension",
+                                hasProperty(
+                                        "extension",
                                         allOf(
                                                 hasProperty("name", is("bob")),
-                                                hasProperty("email", is("bob@example.com"))
-                                        )
-                                )
-                        ),
+                                                hasProperty("email", is("bob@example.com"))))),
                         Matchers.instanceOf(GitLFSPullTrait.class),
                         Matchers.instanceOf(PruneStaleBranchTrait.class),
                         Matchers.instanceOf(IgnoreOnPushNotificationTrait.class),
@@ -227,23 +202,12 @@ class GitSCMSourceTraitsTest {
                         Matchers.instanceOf(WipeWorkspaceTrait.class),
                         Matchers.allOf(
                                 instanceOf(GitBrowserSCMSourceTrait.class),
-                                hasProperty("browser",
-                                        allOf(
-                                                instanceOf(BitbucketWeb.class),
-                                                hasProperty("repoUrl", is("foo"))
-                                        )
-                                )
-                        ),
+                                hasProperty(
+                                        "browser",
+                                        allOf(instanceOf(BitbucketWeb.class), hasProperty("repoUrl", is("foo"))))),
                         Matchers.allOf(
                                 instanceOf(SparseCheckoutPathsTrait.class),
-                                hasProperty("extension",
-                                        allOf(
-                                                hasProperty("sparseCheckoutPaths", hasSize(2))
-                                        )
-                                )
-                        )
-                )
-        );
+                                hasProperty("extension", allOf(hasProperty("sparseCheckoutPaths", hasSize(2)))))));
         // Legacy API
         assertThat(instance.getIncludes(), is("foo/*"));
         assertThat(instance.getExcludes(), is("bar/*"));
@@ -251,18 +215,14 @@ class GitSCMSourceTraitsTest {
                 "We have trimmed the extension to only those that are supported on GitSCMSource",
                 instance.getExtensions(),
                 containsInAnyOrder(
-                        Matchers.allOf(
-                                instanceOf(CheckoutOption.class),
-                                hasProperty("timeout", is(5))
-                        ),
+                        Matchers.allOf(instanceOf(CheckoutOption.class), hasProperty("timeout", is(5))),
                         Matchers.allOf(
                                 instanceOf(CloneOption.class),
                                 hasProperty("shallow", is(true)),
                                 hasProperty("noTags", is(true)),
                                 hasProperty("reference", is("origin/foo")),
                                 hasProperty("timeout", is(3)),
-                                hasProperty("depth", is(3))
-                        ),
+                                hasProperty("depth", is(3))),
                         Matchers.allOf(
                                 instanceOf(SubmoduleOption.class),
                                 hasProperty("disableSubmodules", is(true)),
@@ -270,33 +230,22 @@ class GitSCMSourceTraitsTest {
                                 hasProperty("trackingSubmodules", is(true)),
                                 hasProperty("reference", is("origin/bar")),
                                 hasProperty("parentCredentials", is(true)),
-                                hasProperty("timeout", is(4))
-                        ),
-                        Matchers.allOf(
-                                instanceOf(LocalBranch.class),
-                                hasProperty("localBranch", is("**"))
-                        ),
+                                hasProperty("timeout", is(4))),
+                        Matchers.allOf(instanceOf(LocalBranch.class), hasProperty("localBranch", is("**"))),
                         Matchers.instanceOf(CleanCheckout.class),
                         Matchers.instanceOf(CleanBeforeCheckout.class),
                         Matchers.allOf(
                                 instanceOf(UserIdentity.class),
                                 hasProperty("name", is("bob")),
-                                hasProperty("email", is("bob@example.com"))
-                        ),
+                                hasProperty("email", is("bob@example.com"))),
                         Matchers.instanceOf(GitLFSPull.class),
                         Matchers.instanceOf(PruneStaleBranch.class),
                         Matchers.instanceOf(AuthorInChangelog.class),
                         Matchers.instanceOf(WipeWorkspace.class),
                         Matchers.allOf(
                                 instanceOf(SparseCheckoutPaths.class),
-                                hasProperty("sparseCheckoutPaths", hasSize(2))
-                        )
-                )
-        );
-        assertThat(instance.getBrowser(), allOf(
-                instanceOf(BitbucketWeb.class),
-                hasProperty("repoUrl", is("foo"))
-        ));
+                                hasProperty("sparseCheckoutPaths", hasSize(2)))));
+        assertThat(instance.getBrowser(), allOf(instanceOf(BitbucketWeb.class), hasProperty("repoUrl", is("foo"))));
         assertThat(instance.isIgnoreOnPushNotifications(), is(true));
         assertThat(instance.getRemoteName(), is("origin"));
         assertThat(instance.getRawRefSpecs(), is("+refs/heads/*:refs/remotes/origin/*"));
@@ -312,9 +261,7 @@ class GitSCMSourceTraitsTest {
     @Deprecated
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults1() throws Exception {
         GitSCMSource instance = new GitSCMSource("id", "git://git.test/example.git", null, "*", "", false);
-        assertThat(instance.getTraits(), contains(
-                instanceOf(BranchDiscoveryTrait.class)
-        ));
+        assertThat(instance.getTraits(), contains(instanceOf(BranchDiscoveryTrait.class)));
         assertThat(instance.isIgnoreOnPushNotifications(), is(false));
         assertThat(instance.getIncludes(), is("*"));
         assertThat(instance.getExcludes(), is(""));
@@ -327,10 +274,10 @@ class GitSCMSourceTraitsTest {
     @Deprecated
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults2() throws Exception {
         GitSCMSource instance = new GitSCMSource("id", "git://git.test/example.git", null, "*", "", true);
-        assertThat(instance.getTraits(), containsInAnyOrder(
-                instanceOf(BranchDiscoveryTrait.class),
-                instanceOf(IgnoreOnPushNotificationTrait.class)
-        ));
+        assertThat(
+                instance.getTraits(),
+                containsInAnyOrder(
+                        instanceOf(BranchDiscoveryTrait.class), instanceOf(IgnoreOnPushNotificationTrait.class)));
         assertThat(instance.isIgnoreOnPushNotifications(), is(true));
     }
 
@@ -339,14 +286,14 @@ class GitSCMSourceTraitsTest {
     @Deprecated
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults3() throws Exception {
         GitSCMSource instance = new GitSCMSource("id", "git://git.test/example.git", null, "foo/*", "", false);
-        assertThat(instance.getTraits(), contains(
-                instanceOf(BranchDiscoveryTrait.class),
-                allOf(
-                        instanceOf(WildcardSCMHeadFilterTrait.class),
-                        hasProperty("includes", is("foo/*")),
-                        hasProperty("excludes", is(""))
-                )
-        ));
+        assertThat(
+                instance.getTraits(),
+                contains(
+                        instanceOf(BranchDiscoveryTrait.class),
+                        allOf(
+                                instanceOf(WildcardSCMHeadFilterTrait.class),
+                                hasProperty("includes", is("foo/*")),
+                                hasProperty("excludes", is("")))));
         assertThat(instance.getIncludes(), is("foo/*"));
         assertThat(instance.getExcludes(), is(""));
     }
@@ -356,14 +303,14 @@ class GitSCMSourceTraitsTest {
     @Deprecated
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults4() throws Exception {
         GitSCMSource instance = new GitSCMSource("id", "git://git.test/example.git", null, "", "foo/*", false);
-        assertThat(instance.getTraits(), contains(
-                instanceOf(BranchDiscoveryTrait.class),
-                allOf(
-                        instanceOf(WildcardSCMHeadFilterTrait.class),
-                        hasProperty("includes", is("*")),
-                        hasProperty("excludes", is("foo/*"))
-                )
-        ));
+        assertThat(
+                instance.getTraits(),
+                contains(
+                        instanceOf(BranchDiscoveryTrait.class),
+                        allOf(
+                                instanceOf(WildcardSCMHeadFilterTrait.class),
+                                hasProperty("includes", is("*")),
+                                hasProperty("excludes", is("foo/*")))));
         assertThat(instance.getIncludes(), is("*"));
         assertThat(instance.getExcludes(), is("foo/*"));
     }
@@ -374,13 +321,11 @@ class GitSCMSourceTraitsTest {
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults5() throws Exception {
         GitSCMSource instance =
                 new GitSCMSource("id", "git://git.test/example.git", null, "upstream", null, "*", "", false);
-        assertThat(instance.getTraits(), contains(
-                instanceOf(BranchDiscoveryTrait.class),
-                allOf(
-                        instanceOf(RemoteNameSCMSourceTrait.class),
-                        hasProperty("remoteName", is("upstream"))
-                )
-        ));
+        assertThat(
+                instance.getTraits(),
+                contains(
+                        instanceOf(BranchDiscoveryTrait.class),
+                        allOf(instanceOf(RemoteNameSCMSourceTrait.class), hasProperty("remoteName", is("upstream")))));
         assertThat(instance.getRemoteName(), is("upstream"));
     }
 
@@ -388,18 +333,17 @@ class GitSCMSourceTraitsTest {
     @Test
     @Deprecated
     void given__legacyCode__when__constructor__then__traitsContainLegacyDefaults6() throws Exception {
-        GitSCMSource instance =
-                new GitSCMSource("id", "git://git.test/example.git", null, null, "refs/pulls/*:refs/upstream/*", "*",
-                        "", false);
-        assertThat(instance.getTraits(), contains(
-                instanceOf(BranchDiscoveryTrait.class),
-                allOf(
-                        instanceOf(RefSpecsSCMSourceTrait.class),
-                        hasProperty("templates", contains(hasProperty("value", is("refs/pulls/*:refs/upstream/*"))))
-                )
-        ));
+        GitSCMSource instance = new GitSCMSource(
+                "id", "git://git.test/example.git", null, null, "refs/pulls/*:refs/upstream/*", "*", "", false);
+        assertThat(
+                instance.getTraits(),
+                contains(
+                        instanceOf(BranchDiscoveryTrait.class),
+                        allOf(
+                                instanceOf(RefSpecsSCMSourceTrait.class),
+                                hasProperty(
+                                        "templates",
+                                        contains(hasProperty("value", is("refs/pulls/*:refs/upstream/*")))))));
         assertThat(instance.getRawRefSpecs(), is("refs/pulls/*:refs/upstream/*"));
     }
-
-
 }

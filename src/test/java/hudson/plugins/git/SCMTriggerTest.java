@@ -2,8 +2,8 @@ package hudson.plugins.git;
 
 import static hudson.Functions.isWindows;
 import static java.util.concurrent.TimeUnit.SECONDS;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
@@ -31,7 +31,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -372,14 +371,8 @@ public abstract class SCMTriggerTest extends AbstractGitProject {
         FreeStyleBuild build2 = waitForBuildFinished(project, 2, 2000);
         assertNull(build2, "Found build 2 although no new changes and no multi candidate build");
 
-        assertEquals(
-                expected_GIT_COMMIT,
-                build1.getEnvironment(null).get("GIT_COMMIT"),
-                "Unexpected GIT_COMMIT");
-        assertEquals(
-                expected_GIT_BRANCH,
-                build1.getEnvironment(null).get("GIT_BRANCH"),
-                "Unexpected GIT_BRANCH");
+        assertEquals(expected_GIT_COMMIT, build1.getEnvironment(null).get("GIT_COMMIT"), "Unexpected GIT_COMMIT");
+        assertEquals(expected_GIT_BRANCH, build1.getEnvironment(null).get("GIT_BRANCH"), "Unexpected GIT_BRANCH");
     }
 
     private String prepareRepo(ZipFile repoZip) throws IOException {
